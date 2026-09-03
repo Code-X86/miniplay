@@ -174,9 +174,14 @@
     <!-- Site chrome scripts from the upstream page are intentionally omitted
          in this static mini-browser build. -->
 
-    <!-- Shared emulator shell. Load order matters: registry → IA client →
-         web component → orchestrator (orchestrator reads from the others). -->
+    <!-- Shared emulator shell. Load order matters: console registry → ROM
+         manifest → upload store → library renderer → IA client → web
+         component → orchestrator (the orchestrator reads from all of them). -->
     <script src="consoles.js"></script>
+    <script src="roms/library.js"></script>
+    <script src="rom-store.js"></script>
+    <script src="game-library.js"></script>
+    <script src="proxy-service.js"></script>
     <script src="internet-archive.js"></script>
     <script src="rom-browser.js"></script>
     <script src="launch.js"></script>
@@ -209,7 +214,7 @@
         <span class="brand-logo">🎮</span>
         <h1>
           Retro Game Emulator
-          <span class="sub">NES · Sega Genesis · Game Boy · in your browser</span>
+          <span class="sub">NES · Game Boy · in your browser</span>
         </h1>
       </div>
 
@@ -220,11 +225,6 @@
             <span class="picker-emoji">🕹️</span>
             <span class="picker-title">NES</span>
             <span class="picker-sub">Nintendo Entertainment System</span>
-          </a>
-          <a class="picker-tile" href="?console=sega">
-            <span class="picker-emoji">🎮</span>
-            <span class="picker-title">Sega Genesis</span>
-            <span class="picker-sub">Mega Drive Emulator</span>
           </a>
           <a class="picker-tile" href="?console=gb">
             <span class="picker-emoji">👾</span>

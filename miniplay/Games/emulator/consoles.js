@@ -45,6 +45,15 @@
       title: 'Sega Genesis',
       subtitle: 'Mega Drive Emulator',
       emoji: '🎮',
+      // Disabled: the genesis_plus_gx core loads and reports itself
+      // started and unpaused, but renders nothing — readPixels on its
+      // canvas comes back all zeros. Reproduced on every ROM we have,
+      // with and without cross-origin isolation, and with the ROM named
+      // .gen / .bin / .md, while the NES and Game Boy cores render fine
+      // through the identical code path. The ROMs under roms/sega/ have
+      // valid `SEGA MEGA DRIVE` headers and are left in place; clear
+      // this flag once the core renders again.
+      disabled: true,
       // EmulatorJS core: genesis_plus_gx.
       ejsCore: 'segaMD',
       fileAccept: '.md,.bin,.gen,.smd,.zip,.7z',
@@ -104,15 +113,29 @@
   };
 
   // Read `?console=` query param and resolve it against the registry.
-  // Returns null when the param is missing or unknown so the host page
-  // can render its picker UI instead of guessing.
+  // Returns null when the param is missing, unknown, or points at a
+  // disabled console, so the host page renders its picker UI instead of
+  // booting a core we know is broken.
   function getConsoleId() {
     const params = new URLSearchParams(window.location.search);
     const requested = (params.get('console') || '').toLowerCase();
-    return CONSOLES[requested] ? requested : null;
+    const cfg = CONSOLES[requested];
+    return cfg && !cfg.disabled ? requested : null;
   }
 
   window.EMULATOR_CONSOLES = CONSOLES;
+
+  // Every console the picker should offer. Disabled entries stay in the
+  // registry — their config and ROMs are intact — but are filtered out
+  // of the UI and cannot be reached by `?console=`.
+  window.getEnabledConsoles = function getEnabledConsoles() {
+    return Object.values(CONSOLES).filter((cfg) => !cfg.disabled);
+  };
+
+  window.isConsoleEnabled = function isConsoleEnabled(id) {
+    const cfg = CONSOLES[id];
+    return !!cfg && !cfg.disabled;
+  };
   window.getEmulatorConsole = function getEmulatorConsole() {
     const id = getConsoleId();
     return id ? CONSOLES[id] : null;

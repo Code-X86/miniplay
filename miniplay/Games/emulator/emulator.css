@@ -363,3 +363,191 @@ kbd {
     grid-template-columns: 1fr;
   }
 }
+
+/* ---- Game library ------------------------------------------------
+ * The bundled-ROM grid and the "your uploads" grid share one card.
+ * Both live inside .boot-card, which widens (.boot-card--wide) once a
+ * grid is mounted so cards get two or three per row instead of the
+ * single button column the card is otherwise sized for. */
+
+.boot-card--wide {
+  max-width: 860px;
+}
+
+.drop-hint {
+  text-align: center;
+  font-size: 12px;
+  color: var(--text-dim);
+  margin: -2px 0 2px;
+}
+
+.lib-section {
+  margin-top: 24px;
+  padding-top: 20px;
+  border-top: 1px solid var(--border);
+}
+
+.lib-section[hidden] {
+  display: none;
+}
+
+.lib-heading {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text-dim);
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  margin-bottom: 14px;
+}
+
+.game-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 10px;
+}
+
+@media (min-width: 620px) {
+  .game-grid {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+@media (min-width: 900px) {
+  .game-grid {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+
+/* Cards are <button>, so reset the UA chrome before styling. */
+.game-card {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  width: 100%;
+  padding: 14px;
+  text-align: left;
+  font: inherit;
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  cursor: pointer;
+  transition: transform 0.15s, border-color 0.15s, background-color 0.15s;
+}
+
+.game-card:hover:not(:disabled) {
+  transform: translateY(-2px);
+  border-color: var(--accent-bright);
+  background: var(--accent-bright-soft);
+}
+
+.game-card:focus-visible {
+  outline: none;
+  border-color: var(--accent-bright);
+  box-shadow: 0 0 0 2px var(--accent-bright-ring);
+}
+
+.game-card.is-loading {
+  opacity: 0.65;
+  cursor: progress;
+  transform: none;
+}
+
+.game-card-emoji {
+  font-size: 28px;
+  line-height: 1.1;
+  flex: none;
+}
+
+.game-card-body {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.game-card-title {
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: 0.3px;
+  /* Long homebrew titles wrap rather than blowing out the grid column. */
+  overflow-wrap: anywhere;
+}
+
+.game-card-sub {
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--text-dim);
+}
+
+.game-card-foot {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 3px;
+  font-size: 11px;
+  color: var(--text-3, var(--text-dim));
+}
+
+.game-card-badge {
+  color: var(--accent-gold);
+  font-weight: 600;
+  letter-spacing: 0.5px;
+}
+
+/* Sits in the card corner; the click handler stops it counting as
+ * "play this game". Only revealed on hover / keyboard focus so the
+ * uploads grid does not read as a row of delete buttons. */
+.game-card-remove {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  width: 22px;
+  height: 22px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 11px;
+  line-height: 1;
+  color: var(--text-dim);
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity 0.15s, color 0.15s, border-color 0.15s;
+}
+
+.game-card:hover .game-card-remove,
+.game-card-remove:focus-visible {
+  opacity: 1;
+}
+
+.game-card-remove:hover {
+  color: var(--danger);
+  border-color: var(--danger);
+}
+
+/* ---- Drag-and-drop ------------------------------------------------
+ * The overlay is pointer-events:none so it never eats the drop event
+ * it is advertising. */
+
+#boot.drag-active::after {
+  content: '📁  Drop your ROM to play';
+  position: fixed;
+  inset: 12px;
+  z-index: 150;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: clamp(16px, 3vw, 24px);
+  font-weight: 700;
+  letter-spacing: 1px;
+  color: var(--accent-bright);
+  background: var(--accent-bright-soft);
+  backdrop-filter: blur(2px);
+  border: 2px dashed var(--accent-bright);
+  border-radius: var(--radius-lg);
+  pointer-events: none;
+}
