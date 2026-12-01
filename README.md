@@ -3,7 +3,7 @@
 The static Mini Play website at [austin-code.com](https://austin-code.com/). Plain HTML, CSS
 and JavaScript; no accounts, no API, no analytics. Games that are light enough
 live here; the larger ones are loaded from the companion repository
-[miniplay-heavy](https://code-x86.github.io/miniplay-heavy/).
+[miniplay-heavy](https://code-x86.github.io/mini-play-heavy/).
 
 ## Publish on GitHub Pages
 
@@ -13,7 +13,7 @@ live here; the larger ones are loaded from the companion repository
    `CNAME`.
 3. The site is served at https://austin-code.com/.
 
-The companion repository must exist at https://code-x86.github.io/miniplay-heavy/. If the account or the
+The companion repository must exist at https://code-x86.github.io/mini-play-heavy/. If the account or the
 repository name changes, edit `config.js` (one line) or rebuild with an updated
 `HEAVY_URL` in `../build.js`.
 

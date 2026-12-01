@@ -44,7 +44,7 @@
     if (!value) {
       var host = location.hostname;
       var local = host === 'localhost' || host === '127.0.0.1' || host === '[::1]' || host === '::1';
-      value = local ? '/miniplay-heavy/' : 'https://code-x86.github.io/miniplay-heavy/';
+      value = local ? '/miniplay-heavy/' : 'https://code-x86.github.io/mini-play-heavy/';
     }
     if (value.charAt(value.length - 1) !== '/') value += '/';
     return value;
