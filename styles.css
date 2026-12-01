@@ -82,6 +82,118 @@ img { display: block; max-width: 100%; }
   outline-offset: 3px;
 }
 
+/* Startup intro ----------------------------------------------------------- */
+
+html.intro-lock { overflow: hidden; }
+
+.intro {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  display: grid;
+  place-items: center;
+  background:
+    radial-gradient(680px 420px at 50% 46%, var(--glow), transparent 62%),
+    var(--bg);
+  color: var(--text);
+  cursor: pointer;
+  overflow: hidden;
+  /* Without JavaScript the overlay still clears itself. */
+  animation: intro-escape 0s 2.6s forwards;
+}
+
+@keyframes intro-escape {
+  to { opacity: 0; visibility: hidden; pointer-events: none; }
+}
+.intro::before {
+  content: "";
+  position: absolute;
+  inset: -20%;
+  background-image:
+    linear-gradient(var(--line) 1px, transparent 1px),
+    linear-gradient(90deg, var(--line) 1px, transparent 1px);
+  background-size: 46px 46px;
+  opacity: .24;
+  -webkit-mask-image: radial-gradient(circle at 50% 46%, #000 0%, transparent 64%);
+  mask-image: radial-gradient(circle at 50% 46%, #000 0%, transparent 64%);
+  pointer-events: none;
+}
+
+.intro-inner {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 28px;
+}
+
+.intro-brand {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.intro-mark {
+  display: grid;
+  place-items: center;
+  width: clamp(54px, 8vw, 68px);
+  height: clamp(54px, 8vw, 68px);
+  border-radius: 19px;
+  background: var(--accent);
+  color: var(--accent-ink);
+  box-shadow: 0 0 70px var(--glow);
+  animation: intro-mark .72s cubic-bezier(.22, 1, .36, 1) both;
+}
+.intro-mark svg { width: 46%; height: 46%; margin-left: 6%; }
+
+.intro-word {
+  font-size: clamp(2rem, 6vw, 3.4rem);
+  font-weight: 850;
+  letter-spacing: -.045em;
+  line-height: 1;
+  animation: intro-word .72s .1s cubic-bezier(.22, 1, .36, 1) both;
+}
+.intro-word span { color: var(--accent); }
+
+.intro-track {
+  width: clamp(130px, 22vw, 190px);
+  height: 2px;
+  border-radius: 2px;
+  background: var(--line);
+  overflow: hidden;
+}
+.intro-track span {
+  display: block;
+  height: 100%;
+  background: var(--accent);
+  transform-origin: left center;
+  animation: intro-fill 1s .12s cubic-bezier(.4, 0, .2, 1) both;
+}
+
+.intro.is-done {
+  opacity: 0;
+  transform: scale(1.015);
+  pointer-events: none;
+  transition: opacity .45s ease, transform .55s ease;
+}
+
+.no-intro .intro { display: none; }
+
+@keyframes intro-mark {
+  0% { opacity: 0; transform: scale(.6) rotate(-7deg); }
+  60% { opacity: 1; transform: scale(1.06) rotate(1deg); }
+  100% { opacity: 1; transform: scale(1) rotate(0); }
+}
+@keyframes intro-word {
+  0% { opacity: 0; transform: translateY(14px); }
+  100% { opacity: 1; transform: none; }
+}
+@keyframes intro-fill {
+  0% { transform: scaleX(0); }
+  72% { transform: scaleX(.84); }
+  100% { transform: scaleX(1); }
+}
+
 /* Header ------------------------------------------------------------------ */
 
 .site-header {

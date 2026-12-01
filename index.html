@@ -9,8 +9,31 @@
 <meta name="theme-color" content="#07090c">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="styles.css">
+<script>
+  // Show the intro once per tab session, never for a deep-linked game, and not
+  // when the visitor asked for reduced motion. Runs before the first paint.
+  (function () {
+    try {
+      var seen = sessionStorage.getItem('miniplay.intro.v1');
+      var game = /(?:^|[?&])game=/.test(location.search);
+      var calm = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      if (seen || game || calm) document.documentElement.classList.add('no-intro');
+    } catch (error) { /* private mode */ }
+  })();
+</script>
 </head>
 <body>
+<div class="intro" id="intro" aria-hidden="true">
+  <div class="intro-inner">
+    <div class="intro-brand">
+      <span class="intro-mark">
+        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 4.5v15l13-7.5-13-7.5Z"/></svg>
+      </span>
+      <span class="intro-word">Mini<span>Play</span></span>
+    </div>
+    <div class="intro-track"><span></span></div>
+  </div>
+</div>
 <a class="skip" href="#main">Skip to games</a>
 
 <header class="site-header">
@@ -118,6 +141,7 @@
 
 <script src="config.js"></script>
 <script src="games.js"></script>
+<script src="intro.js"></script>
 <script src="app.js"></script>
 </body>
 </html>
