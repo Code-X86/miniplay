@@ -1,0 +1,9 @@
+Underrun
+Author: Dominic Szablewski (PhobosLab)
+Source: https://github.com/phoboslab/underrun
+Version: f933e29 (downloaded 2026-10-02)
+License: MIT (full text in LICENSE.md)
+
+Modifications for austin-code.com Mini Play:
+- Runs the unminified source: index-debug.html renamed to index.html (contents unchanged); the empty build/ folder was left out.
+- Added preview.png (a screenshot of the game) and this CREDITS.txt.

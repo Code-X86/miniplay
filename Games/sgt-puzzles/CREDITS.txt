@@ -1,0 +1,12 @@
+Simon Tatham's Portable Puzzle Collection
+Author: Simon Tatham and contributors (see LICENCE)
+Source: https://www.chiark.greenend.org.uk/~sgtatham/puzzles/
+Version: version 20260923.616da16 (WebAssembly build) (downloaded 2026-10-02)
+License: MIT (full text in LICENCE.txt)
+
+Modifications for austin-code.com Mini Play:
+- index.html is our own puzzle chooser page (puzzle icons and descriptions from the upstream puzzle page).
+- Each puzzle page: the "Full instructions" link points to the manual on the upstream site (opens in a new tab), and "Back to main puzzles page" points to our index.html. The .js/.wasm files are byte-identical.
+- Added preview.png (a screenshot of the game) and this CREDITS.txt.
+
+Source code: https://www.chiark.greenend.org.uk/~sgtatham/puzzles/puzzles.tar.gz

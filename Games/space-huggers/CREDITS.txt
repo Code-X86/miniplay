@@ -1,0 +1,11 @@
+Space Huggers
+Author: Frank Force (KilledByAPixel)
+Source: https://github.com/KilledByAPixel/SpaceHuggers
+Version: bdabe47 (downloaded 2026-10-02)
+License: GPL-3.0 (full text in LICENSE.txt)
+
+Modifications for austin-code.com Mini Play:
+- None. Files are byte-identical to the upstream source.
+- Added preview.png (a screenshot of the game) and this CREDITS.txt.
+
+GPL-3.0: this folder is the complete, unmodified source code of the game (it runs from source, nothing is compiled). The full licence text is in LICENSE.

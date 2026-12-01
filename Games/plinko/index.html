@@ -1,0 +1,1176 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Plinko</title>
+<style>
+:root{
+  --lacquer:#17110f;
+  --felt:#221814;
+  --panel:#1d1512;
+  --brass:#c9a227;
+  --brass-lit:#ffe08a;
+  --oxblood:#7d2230;
+  --ivory:#f4ece0;
+  --ash:#8a7f76;
+  --jade:#47b98a;
+  --mono:ui-monospace,"SF Mono","Cascadia Mono",Menlo,Consolas,"Courier New",monospace;
+}
+*{margin:0;padding:0;box-sizing:border-box;}
+html,body{height:100%;}
+body{
+  background:
+    radial-gradient(120% 80% at 50% -10%, #2a1e19 0%, transparent 60%),
+    var(--lacquer);
+  color:var(--ivory);
+  font-family:var(--mono);
+  overflow:hidden;
+}
+#wrap{display:flex;flex-direction:column;height:100%;}
+
+/* ── header ─────────────────────────────────────────────────────────── */
+header{
+  display:flex;align-items:baseline;gap:16px;flex-wrap:wrap;
+  padding:12px 18px 10px;
+  border-bottom:1px solid rgba(201,162,39,.22);
+  background:linear-gradient(180deg,rgba(201,162,39,.06),transparent);
+}
+.brand{
+  font-size:19px;font-weight:700;letter-spacing:.42em;
+  color:var(--brass-lit);
+  text-shadow:0 0 18px rgba(255,224,138,.35);
+}
+.brand span{color:var(--oxblood);}
+.tagline{color:var(--ash);font-size:11px;letter-spacing:.16em;margin-right:auto;}
+.bank{display:flex;gap:18px;align-items:baseline;}
+.bank div{text-align:right;}
+.bank .k{display:block;font-size:9px;letter-spacing:.18em;color:var(--ash);}
+.bank .v{font-size:19px;font-weight:700;letter-spacing:.02em;}
+.v.up{color:var(--jade);} .v.down{color:#e0705c;}
+
+/* ── layout ─────────────────────────────────────────────────────────── */
+main{display:flex;flex:1;min-height:0;}
+#stage{flex:1;min-width:0;position:relative;}
+canvas{display:block;width:100%;height:100%;}
+
+aside{
+  width:236px;flex:0 0 auto;
+  padding:14px 14px 16px;
+  border-left:1px solid rgba(201,162,39,.18);
+  background:linear-gradient(180deg,var(--panel),#150f0d);
+  overflow-y:auto;overscroll-behavior:contain;
+}
+.grp{margin-bottom:16px;}
+.lbl{
+  display:block;font-size:9px;letter-spacing:.2em;color:var(--ash);
+  margin-bottom:6px;
+}
+.field{
+  display:flex;align-items:center;
+  border:1px solid rgba(201,162,39,.3);border-radius:7px;
+  background:#120d0b;overflow:hidden;
+}
+.field .pre{padding:0 9px;color:var(--brass);font-size:13px;}
+.field input{
+  flex:1;min-width:0;width:100%;
+  padding:9px 10px 9px 0;
+  border:0;outline:0;background:transparent;
+  color:var(--ivory);font:inherit;font-size:15px;font-weight:700;
+}
+.field:focus-within{border-color:var(--brass);box-shadow:0 0 0 3px rgba(201,162,39,.14);}
+.field input::-webkit-outer-spin-button,
+.field input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0;}
+.field input[type=number]{-moz-appearance:textfield;}
+
+.chips{display:flex;gap:5px;margin-top:6px;flex-wrap:wrap;}
+.chip{
+  flex:1;min-width:40px;padding:5px 2px;
+  border:1px solid rgba(201,162,39,.22);border-radius:999px;
+  background:transparent;color:var(--ash);
+  font:inherit;font-size:11px;cursor:pointer;
+  transition:background .15s,color .15s,border-color .15s;
+}
+.chip:hover{border-color:var(--brass);color:var(--brass-lit);background:rgba(201,162,39,.1);}
+
+#drop{
+  width:100%;padding:13px;margin-top:2px;
+  border:1px solid var(--brass);border-radius:9px;
+  background:linear-gradient(180deg,rgba(201,162,39,.22),rgba(201,162,39,.08));
+  color:var(--brass-lit);
+  font:inherit;font-size:14px;font-weight:700;letter-spacing:.18em;
+  cursor:pointer;transition:background .15s,transform .08s;
+}
+#drop:hover:not(:disabled){background:linear-gradient(180deg,rgba(201,162,39,.36),rgba(201,162,39,.16));}
+#drop:active:not(:disabled){transform:translateY(1px);}
+#drop:disabled{opacity:.4;cursor:not-allowed;}
+.cost{margin-top:7px;font-size:11px;color:var(--ash);text-align:center;}
+.cost b{color:var(--ivory);}
+.warn{color:#e0705c;}
+
+.rule{height:1px;background:rgba(201,162,39,.16);margin:16px 0 14px;}
+
+#log{display:flex;flex-direction:column;gap:3px;max-height:190px;overflow-y:auto;}
+.row{
+  display:flex;justify-content:space-between;align-items:center;
+  padding:4px 8px;border-radius:5px;
+  background:rgba(255,255,255,.02);
+  font-size:12px;
+}
+.row .m{font-weight:700;}
+.row .p{font-size:11px;}
+.empty{color:var(--ash);font-size:11px;line-height:1.6;}
+
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:8px 10px;font-size:11px;}
+.stats .k{color:var(--ash);font-size:9px;letter-spacing:.14em;display:block;}
+.stats .v2{color:var(--ivory);font-size:13px;font-weight:700;}
+.mini{font-size:10px;color:var(--ash);line-height:1.55;margin-top:10px;}
+
+.ghost{
+  width:100%;padding:7px;margin-top:8px;
+  border:1px solid rgba(255,255,255,.12);border-radius:7px;
+  background:transparent;color:var(--ash);
+  font:inherit;font-size:11px;cursor:pointer;
+}
+.ghost:hover{border-color:var(--oxblood);color:#e0705c;}
+
+:where(button,input):focus-visible{outline:2px solid var(--brass-lit);outline-offset:2px;}
+
+/* ── small screens ──────────────────────────────────────────────────── */
+@media (max-width:900px){
+  aside{width:200px;padding:12px 10px;}
+  .brand{font-size:16px;letter-spacing:.3em;}
+  .bank .v{font-size:16px;}
+}
+@media (max-width:720px){
+  main{flex-direction:column;}
+  #stage{flex:1 1 auto;min-height:52vh;}
+  aside{
+    width:100%;flex:0 0 auto;max-height:44vh;
+    border-left:0;border-top:1px solid rgba(201,162,39,.18);
+  }
+  .tagline{display:none;}
+  #log{max-height:110px;}
+}
+@media (max-height:560px){
+  header{padding:8px 14px 7px;}
+  .brand{font-size:15px;}
+  .bank .v{font-size:15px;}
+  .grp{margin-bottom:11px;}
+  #drop{padding:10px;}
+}
+@media (prefers-reduced-motion:reduce){
+  #drop{transition:none;}
+}
+
+/* ── progression: tabs, shop, rebirth, goals ─────────────────────────── */
+.tabs{display:flex;gap:4px;margin:-2px 0 14px;position:sticky;top:-14px;z-index:2;padding:6px 0;background:linear-gradient(180deg,var(--panel) 80%,transparent);}
+.tab{flex:1;padding:7px 2px;border:1px solid rgba(201,162,39,.22);border-radius:7px;background:transparent;color:var(--ash);font:inherit;font-size:10px;letter-spacing:.08em;cursor:pointer;position:relative;}
+.tab[aria-selected="true"]{border-color:var(--brass);color:var(--brass-lit);background:rgba(201,162,39,.12);}
+.tab .dot{position:absolute;top:3px;right:4px;width:6px;height:6px;border-radius:50%;background:var(--jade);box-shadow:0 0 6px var(--jade);}
+.pane[hidden]{display:none;}
+.item{border:1px solid rgba(201,162,39,.18);border-radius:8px;padding:9px 10px;margin-bottom:8px;background:rgba(255,255,255,.02);}
+.item .top{display:flex;justify-content:space-between;align-items:baseline;gap:6px;}
+.item .name{font-size:12px;font-weight:700;color:var(--ivory);}
+.item .lvl{font-size:10px;color:var(--ash);}
+.item .desc{font-size:10px;color:var(--ash);line-height:1.5;margin:4px 0 7px;}
+.item .now{color:var(--jade);}
+.buy{width:100%;padding:6px;border:1px solid var(--brass);border-radius:6px;background:rgba(201,162,39,.12);color:var(--brass-lit);font:inherit;font-size:11px;font-weight:700;cursor:pointer;}
+.buy:hover:not(:disabled){background:rgba(201,162,39,.26);}
+.buy:disabled{opacity:.4;cursor:not-allowed;}
+.buy.max{border-color:rgba(71,185,138,.5);color:var(--jade);background:transparent;}
+.toggle{display:flex;align-items:center;gap:6px;margin-top:6px;font-size:11px;color:var(--ivory);cursor:pointer;}
+.bar{height:6px;border-radius:4px;background:#120d0b;border:1px solid rgba(201,162,39,.2);overflow:hidden;margin:6px 0 4px;}
+.bar i{display:block;height:100%;background:linear-gradient(90deg,var(--brass),var(--brass-lit));}
+.big{font-size:22px;font-weight:700;color:var(--brass-lit);}
+.goal{display:flex;gap:8px;align-items:flex-start;padding:7px 8px;border-radius:7px;background:rgba(255,255,255,.02);margin-bottom:5px;font-size:11px;}
+.goal .ic{width:16px;flex:none;text-align:center;}
+.goal.done{opacity:.55;}
+.goal .gname{color:var(--ivory);font-weight:700;display:block;}
+.goal .gdesc{color:var(--ash);font-size:10px;}
+.goal .rw{margin-left:auto;color:var(--jade);font-size:10px;white-space:nowrap;}
+.rb[hidden]{display:none;}
+.rb{display:inline-block;margin-left:8px;padding:2px 7px;border:1px solid rgba(255,224,138,.5);border-radius:999px;color:var(--brass-lit);font-size:10px;letter-spacing:.1em;vertical-align:3px;}
+#toasts{position:absolute;left:50%;top:14px;transform:translateX(-50%);display:flex;flex-direction:column;gap:6px;align-items:center;pointer-events:none;z-index:5;}
+.toast{padding:7px 14px;border-radius:999px;border:1px solid var(--brass);background:rgba(23,17,15,.92);color:var(--brass-lit);font-size:12px;font-weight:700;letter-spacing:.04em;box-shadow:0 6px 20px rgba(0,0,0,.5);animation:toastIn .25s ease-out;}
+.toast.gold{border-color:#ffd24a;color:#ffe27a;}
+.toast.win{border-color:var(--jade);color:#8ff0c4;}
+@keyframes toastIn{from{opacity:0;transform:translateY(-8px);}to{opacity:1;transform:none;}}
+.modes{display:flex;gap:5px;margin-top:6px;}
+.mode{flex:1;padding:7px 4px;border:1px solid rgba(201,162,39,.22);border-radius:7px;background:transparent;color:var(--ash);font:inherit;font-size:10px;letter-spacing:.06em;cursor:pointer;}
+.mode[aria-pressed="true"]{border-color:var(--brass);color:var(--brass-lit);background:rgba(201,162,39,.12);}
+.mode.hr[aria-pressed="true"]{border-color:#e0503c;color:#ff8a70;background:rgba(224,80,60,.14);}
+.mode:disabled{opacity:.45;cursor:not-allowed;}
+.modeinfo{font-size:10px;color:var(--ash);line-height:1.5;margin-top:6px;}
+.modeinfo b{color:var(--paper,#f4ece0);}
+.modeinfo.hr{border-left:2px solid #e0503c;padding-left:7px;}
+</style>
+</head>
+<body>
+<div id="wrap">
+  <header>
+    <div class="brand">PLIN<span>K</span>O<span class="rb" id="rbBadge" hidden></span></div>
+    <div class="tagline" id="tagline"></div>
+    <div class="bank">
+      <div><span class="k">BALANCE</span><span class="v" id="balance" aria-live="polite">$1,000.00</span></div>
+      <div><span class="k">SESSION</span><span class="v" id="session">$0.00</span></div>
+    </div>
+  </header>
+
+  <main>
+    <div id="stage"><canvas id="board"></canvas><div id="toasts" aria-live="polite"></div></div>
+
+    <aside>
+      <div class="tabs" role="tablist">
+        <button class="tab" role="tab" data-tab="play" aria-selected="true">PLAY</button>
+        <button class="tab" role="tab" data-tab="shop" aria-selected="false">SHOP</button>
+        <button class="tab" role="tab" data-tab="rebirth" aria-selected="false">REBIRTH</button>
+        <button class="tab" role="tab" data-tab="goals" aria-selected="false">GOALS</button>
+      </div>
+
+      <div class="pane" id="pane-shop" hidden>
+        <span class="lbl">UPGRADES · RESET ON REBIRTH</span>
+        <div id="shop"></div>
+      </div>
+
+      <div class="pane" id="pane-rebirth" hidden>
+        <span class="lbl">REBIRTH</span>
+        <div class="item">
+          <div class="top"><span class="name">Rebirths</span><span class="big" id="rbCount">0</span></div>
+          <div class="desc">Every rebirth adds <b class="now">+10%</b> to all payouts, forever. You start over with a fresh bank and your shop upgrades reset.</div>
+          <span class="lbl" style="margin:0">NEXT REBIRTH AT</span>
+          <div class="bar"><i id="rbBar" style="width:0%"></i></div>
+          <div class="desc" id="rbNeed" style="margin:0 0 7px"></div>
+          <button class="buy" id="rebirthBtn">REBIRTH</button>
+        </div>
+        <span class="lbl">REBIRTH PERKS · KEPT FOREVER</span>
+        <div class="desc" style="font-size:10px;color:var(--ash);margin:-2px 0 8px">Rebirth points: <b class="now" id="rpCount">0</b></div>
+        <div id="perks"></div>
+      </div>
+
+      <div class="pane" id="pane-goals" hidden>
+        <span class="lbl">DAILY BONUS</span>
+        <div class="item">
+          <div class="desc" id="dailyText" style="margin-top:0"></div>
+          <button class="buy" id="dailyBtn">CLAIM</button>
+        </div>
+        <span class="lbl">GOALS · <span id="goalCount"></span></span>
+        <div id="goals"></div>
+      </div>
+
+      <div class="pane" id="pane-play">
+      <div class="grp">
+        <span class="lbl">GAME MODE</span>
+        <div class="modes">
+          <button class="mode" data-mode="classic" aria-pressed="true">CLASSIC</button>
+          <button class="mode hr" data-mode="risk" aria-pressed="false">⚠ HIGH RISK, HIGH REWARD</button>
+        </div>
+        <div class="modeinfo" id="modeInfo"></div>
+      </div>
+      <div class="grp">
+        <label class="lbl" for="bet">PRICE PER BALL</label>
+        <div class="field">
+          <span class="pre">$</span>
+          <input id="bet" type="number" min="0.01" step="0.01" value="1.00" inputmode="decimal">
+        </div>
+        <div class="chips">
+          <button class="chip" data-bet="0.10">.10</button>
+          <button class="chip" data-bet="1">1</button>
+          <button class="chip" data-bet="5">5</button>
+          <button class="chip" data-bet="25">25</button>
+        </div>
+      </div>
+
+      <div class="grp">
+        <label class="lbl" for="count">BALLS TO DROP</label>
+        <div class="field">
+          <span class="pre">×</span>
+          <input id="count" type="number" min="1" max="500" step="1" value="10" inputmode="numeric">
+        </div>
+        <div class="chips">
+          <button class="chip" data-count="1">1</button>
+          <button class="chip" data-count="10">10</button>
+          <button class="chip" data-count="50">50</button>
+          <button class="chip" data-count="100">100</button>
+        </div>
+      </div>
+
+      <button id="drop">DROP</button>
+      <div class="cost" id="cost">Costs <b>$10.00</b></div>
+
+      <div class="rule"></div>
+      <span class="lbl">LAST LANDINGS</span>
+      <div id="log"><div class="empty">Nothing dropped yet. Set a price and a count, then drop.</div></div>
+
+      <div class="rule"></div>
+      <span class="lbl">SESSION</span>
+      <div class="stats">
+        <div><span class="k">DROPPED</span><span class="v2" id="s-dropped">0</span></div>
+        <div><span class="k">WAGERED</span><span class="v2" id="s-wagered">$0</span></div>
+        <div><span class="k">RETURNED</span><span class="v2" id="s-returned">$0</span></div>
+        <div><span class="k">ACTUAL RTP</span><span class="v2" id="s-rtp">—</span></div>
+        <div><span class="k" id="k-top">10× CHANCE</span><span class="v2" id="s-top">—</span></div>
+        <div><span class="k" id="k-tophits">10× HITS</span><span class="v2" id="s-tophits">0</span></div>
+        <div><span class="k">PAYOUT BONUS</span><span class="v2" id="s-bonus">+0%</span></div>
+        <div><span class="k">GOLDEN BALLS</span><span class="v2" id="s-golden">—</span></div>
+      </div>
+      <div class="mini">Returns <b id="theo">—</b> of what it takes over the long run, with your bonuses. <span id="theoNote"></span></div>
+      <button class="ghost" id="reset">Reset bank to $1,000</button>
+      </div>
+    </aside>
+  </main>
+</div>
+
+<script>
+"use strict";
+
+// ── payout table ───────────────────────────────────────────────────────────
+// 10x sits on the outside wall where it belongs.
+const CLASSIC_SLOTS = [10, 5, 2.5, 1.5, 1, 0.5, 0, 0.5, 1, 1.5, 2.5, 5, 10];
+
+// The odds favour the player. Left to pure physics a 12-row triangle sends a ball
+// to the outer wall once in 4096, so an edge 10x would be unwinnable. Instead each
+// ball draws a slot from these weights on release, and every pin it hits bounces it
+// left or right with the odds that still lead there - a real plinko path is just 12
+// left/right bounces, so it looks and moves like one. Nothing drags the ball at the
+// bottom, and it pays the pocket it actually falls into.
+// Weights must be symmetric and sum to 1. Everything else derives from them.
+const CLASSIC_WEIGHTS = [
+  0.030, 0.012, 0.020, 0.035, 0.060, 0.105,
+  0.476,
+  0.105, 0.060, 0.035, 0.020, 0.012, 0.030
+];
+
+// "High Risk, High Reward": same board (13 pockets, 12 rows, same physics), a much
+// harsher table. Five of the 13 pockets pay under 1x and the middle three pay nothing
+// (~84% of balls), but the walls pay 1000x. Base return 97.0% (3% house edge) -
+// unlike Classic, which is tilted in the player's favour.
+const RISK_SLOTS = [1000, 100, 20, 4, 0.5, 0, 0, 0, 0.5, 4, 20, 100, 1000];
+// RISK_ODDS is how often a ball actually lands in each pocket - every number shown
+// to the player (and the 97% return) comes from it.
+const RISK_ODDS = [
+  0.00015, 0.0012, 0.005, 0.0225, 0.05, 0.28,
+  0.2823,
+  0.28, 0.05, 0.0225, 0.005, 0.0012, 0.00015
+];
+// The physics lands a ball one pocket off its drawn slot ~10-20% of the time (it
+// pays where it falls). With 100x next to 1000x that would leak the return up to
+// ~108%, so the *draw* weights below are RISK_ODDS run back through the measured
+// neighbour-spill matrix (~31k headless drops): drawing these lands as RISK_ODDS.
+const RISK_WEIGHTS = [
+  0.000146, 0.00108, 0.0039, 0.024, 0.0224, 0.3113,
+  0.274348,
+  0.3113, 0.0224, 0.024, 0.0039, 0.00108, 0.000146
+];
+const RISK_MIN_BET = 1;
+const MODES = {
+  classic: { name: "Classic", slots: CLASSIC_SLOTS, weights: CLASSIC_WEIGHTS, odds: CLASSIC_WEIGHTS, minBet: 0.01 },
+  risk: { name: "High Risk, High Reward", slots: RISK_SLOTS, weights: RISK_WEIGHTS, odds: RISK_ODDS, minBet: RISK_MIN_BET },
+};
+// Active table - swapped only while the board is empty (see requestMode).
+let SLOTS = CLASSIC_SLOTS, WEIGHTS = CLASSIC_WEIGHTS, ODDS = CLASSIC_WEIGHTS;
+const ROWS = CLASSIC_SLOTS.length - 1;      // 12 peg rows -> 13 gaps (both modes)
+const SLOT_COLOR = {
+  10:"#e0503c", 5:"#e8892c", 2.5:"#d4a92a", 1.5:"#9fa63a",
+  1:"#6f9350", 0.5:"#4a6d63", 0:"#3b3532",
+  1000:"#ff2d55", 100:"#e0503c", 20:"#e8892c", 4:"#d4a92a"
+};
+
+// ── virtual board space (scaled to fit whatever canvas we get) ─────────────
+const GAP = 52, ROW_H = 46, TOP = 74, BIN_H = 96, SIDE = 40;
+const VW = GAP * (ROWS + 2) + SIDE * 2;
+const VH = TOP + (ROWS - 1) * ROW_H + BIN_H + 58;
+const PEG_R = 5.4, BALL_R = 8.6;
+
+const canvas = document.getElementById("board");
+const ctx = canvas.getContext("2d");
+let scale = 1, ox = 0, oy = 0, dpr = 1;
+
+// Pegs, kept row by row so a ball only ever tests the rows beside it.
+const pegRows = [];
+for(let r = 0; r < ROWS; r++){
+  const n = r + 3;
+  const y = TOP + r * ROW_H;
+  const row = [];
+  for(let i = 0; i < n; i++){
+    row.push({ x: VW/2 + (i - (n-1)/2) * GAP, y, lit: 0, r, o: i - (n-1)/2 });
+  }
+  pegRows.push({ y, pegs: row });
+}
+const BIN_TOP = TOP + (ROWS - 1) * ROW_H + 34;
+const BIN_W = GAP;
+const BIN_LEFT = VW/2 - (SLOTS.length * BIN_W) / 2;
+
+// ── state ──────────────────────────────────────────────────────────────────
+const STORE = "plinko.bank.v1";
+let balance = 1000, session = 0;
+let dropped = 0, wagered = 0, returned = 0;
+const hits = new Array(SLOTS.length).fill(0);
+let TOP_MULT = Math.max(...SLOTS);
+let topHits = 0;
+const balls = [];
+const queue = [];      // pending drops: {bet}
+let queueTimer = 0;
+const bins = SLOTS.map(() => ({ flash: 0, bump: 0 }));
+const log = [];
+
+try {
+  const raw = localStorage.getItem(STORE);
+  if(raw !== null && isFinite(parseFloat(raw))) balance = Math.max(0, parseFloat(raw));
+} catch(err) { /* storage blocked - play unsaved */ }
+
+const $ = id => document.getElementById(id);
+const money = n => (n < 0 ? "-$" : "$") + Math.abs(n).toLocaleString(undefined,
+  { minimumFractionDigits:2, maximumFractionDigits:2 });
+
+// Long-run chance of landing any slot paying `mult`.
+function slotChance(mult){
+  return SLOTS.reduce((a, m, i) => a + (m === mult ? ODDS[i] : 0), 0);
+}
+
+function theoreticalRTP(){
+  const base = SLOTS.reduce((a, m, i) => a + slotValue(i) * ODDS[i], 0);
+  return base * payBonus() * (1 + goldChance() * (goldMult() - 1));
+}
+// Raw table return, no bonuses.
+function baseRTP(mode){
+  const M = MODES[mode];
+  return M.slots.reduce((a, m, i) => a + m * M.odds[i], 0);
+}
+const isRisk = () => prog.mode === "risk";
+
+// Draw the slot this ball will land in.
+function pickSlot(){
+  let r = Math.random();
+  for(let i = 0; i < WEIGHTS.length; i++){
+    r -= WEIGHTS[i];
+    if(r <= 0) return i;
+  }
+  return WEIGHTS.length - 1;
+}
+
+function save(){
+  try { localStorage.setItem(STORE, String(balance)); } catch(err) {}
+  saveProgress();
+}
+
+// ── progression: rebirths, shop upgrades, perks, goals, daily bonus ──────────
+const PSTORE = "plinko.progress.v1";
+const prog = {
+  rebirths: 0, rp: 0,
+  perks: { head: 0, rich: 0, touch: 0 },       // bought with rebirth points, kept forever
+  up: { golden: 0, lucky: 0, soft: 0, auto: 0 }, // bought with cash, reset on rebirth
+  autoOn: true,
+  done: {},                                      // goals already rewarded
+  life: { dropped: 0, tens: 0, golden: 0, bestWin: 0, bought: 0, peak: 1000 },
+  lastDaily: 0,
+  mode: "classic",
+};
+try {
+  const raw = JSON.parse(localStorage.getItem(PSTORE) || "null");
+  if(raw && typeof raw === "object"){
+    for(const k of ["rebirths","rp","autoOn","lastDaily","mode"]) if(k in raw) prog[k] = raw[k];
+    if(!MODES[prog.mode]) prog.mode = "classic";
+    for(const k of ["perks","up","life"]) Object.assign(prog[k], raw[k] || {});
+    prog.done = raw.done || {};
+  }
+} catch(err) { /* start fresh */ }
+function saveProgress(){ try { localStorage.setItem(PSTORE, JSON.stringify(prog)); } catch(err) {} }
+
+const UPGRADES = [
+  { id: "golden", name: "Golden Balls", max: 10, base: 400, grow: 2.1,
+    desc: l => `Each ball has a <b class="now">${l * 2}%</b> chance to be golden and pay <b class="now">${goldMult()}×</b>. <i>Classic mode only.</i>` },
+  { id: "lucky", name: "Lucky Pins", max: 10, base: 750, grow: 2.3,
+    desc: l => `All payouts <b class="now">+${l * 5}%</b>.` },
+  { id: "soft", name: "Soft Center", max: 5, base: 600, grow: 2.4,
+    desc: l => `The 0× pocket pays <b class="now">${(l * 0.1).toFixed(1)}×</b>. <i>Classic mode only.</i>` },
+  { id: "auto", name: "Auto-Dropper", max: 8, base: 1500, grow: 2.6,
+    desc: l => l ? `Drops a ball at your price every <b class="now">${autoInterval().toFixed(2)}s</b>.` : "Drops balls for you at your price." },
+];
+const PERKS = [
+  { id: "head", name: "Head Start", max: 6, cost: l => 1 + l,
+    desc: l => `Start every run with <b class="now">${money(startBalance(l))}</b>.` },
+  { id: "rich", name: "Rich Blood", max: 10, cost: l => 1 + Math.floor(l / 2),
+    desc: l => `All payouts <b class="now">+${l * 10}%</b>, forever.` },
+  { id: "touch", name: "Golden Touch", max: 3, cost: l => 2 + l,
+    desc: l => `Golden balls pay <b class="now">${2 + l}×</b>. <i>Classic mode only.</i>` },
+];
+const startBalance = (h = prog.perks.head) => 1000 * Math.pow(2, h);
+// Golden Balls / Golden Touch and Soft Center are Classic-only: High Risk already has
+// a 1000x pocket and eight sub-1x pockets. Payout % bonuses (rebirths, Rich Blood,
+// Lucky Pins) apply in both modes, to every pocket alike.
+const goldChance = () => isRisk() ? 0 : prog.up.golden * 0.02;
+const goldMult = () => 2 + prog.perks.touch;
+const payBonus = () => (1 + 0.10 * prog.rebirths) * (1 + 0.10 * prog.perks.rich) * (1 + 0.05 * prog.up.lucky);
+const slotValue = i => SLOTS[i] === 0 && !isRisk() ? prog.up.soft * 0.1 : SLOTS[i];
+const autoInterval = () => 3 / (1 + 0.55 * (prog.up.auto - 1));
+const upCost = u => Math.round(u.base * Math.pow(u.grow, prog.up[u.id]) * (1 + 0.5 * prog.rebirths));
+const rebirthNeed = () => 10000 * Math.pow(4, prog.rebirths);
+const rebirthGain = () => balance < rebirthNeed() ? 0 : 1 + Math.floor(Math.log10(balance / rebirthNeed()) * 2);
+const dailyAmount = () => Math.round(startBalance() * 0.5 * (1 + prog.rebirths));
+const DAILY_MS = 20 * 3600e3;
+
+const GOALS = [
+  { id: "drop100", name: "Warm-up", desc: "Drop 100 balls", test: l => l.dropped >= 100, reward: 250 },
+  { id: "drop1k", name: "Rainmaker", desc: "Drop 1,000 balls", test: l => l.dropped >= 1000, reward: 1500 },
+  { id: "drop10k", name: "Monsoon", desc: "Drop 10,000 balls", test: l => l.dropped >= 10000, reward: 10000 },
+  { id: "ten1", name: "Edge Lord", desc: "Hit a 10× pocket", test: l => l.tens >= 1, reward: 500 },
+  { id: "ten25", name: "Wall Walker", desc: "Hit 10× 25 times", test: l => l.tens >= 25, reward: 5000 },
+  { id: "gold1", name: "Midas", desc: "Land a golden ball", test: l => l.golden >= 1, reward: 500 },
+  { id: "gold100", name: "Gold Rush", desc: "Land 100 golden balls", test: l => l.golden >= 100, reward: 8000 },
+  { id: "win1k", name: "Jackpot", desc: "Win $1,000 on one ball", test: l => l.bestWin >= 1000, reward: 2000 },
+  { id: "rich10k", name: "Five Figures", desc: "Reach a $10,000 bank", test: l => l.peak >= 10000, reward: 1000 },
+  { id: "rich1m", name: "Millionaire", desc: "Reach a $1,000,000 bank", test: l => l.peak >= 1e6, reward: 50000 },
+  { id: "shop10", name: "Tinkerer", desc: "Buy 10 upgrades", test: l => l.bought >= 10, reward: 2500 },
+  { id: "reb1", name: "Born Again", desc: "Rebirth once", test: () => prog.rebirths >= 1, reward: 5000 },
+  { id: "reb5", name: "Phoenix", desc: "Rebirth 5 times", test: () => prog.rebirths >= 5, reward: 100000 },
+];
+function checkGoals(){
+  for(const g of GOALS){
+    if(prog.done[g.id] || !g.test(prog.life)) continue;
+    prog.done[g.id] = Date.now();
+    const cash = Math.round(g.reward * (1 + prog.rebirths));
+    balance += cash;
+    toast(`🏆 ${g.name} · +${money(cash)}`, "win");
+    markDirty(); markProgDirty();
+  }
+}
+
+let toastCount = 0;
+function toast(text, kind){
+  const box = document.getElementById("toasts");
+  if(!box || toastCount > 4) return;
+  const t = document.createElement("div");
+  t.className = "toast" + (kind ? " " + kind : "");
+  t.textContent = text;
+  box.appendChild(t); toastCount++;
+  setTimeout(() => { t.remove(); toastCount--; }, 2600);
+}
+
+// ── layout ─────────────────────────────────────────────────────────────────
+function resize(){
+  const stage = document.getElementById("stage");
+  const w = stage.clientWidth, h = stage.clientHeight;
+  dpr = Math.min(2, window.devicePixelRatio || 1);
+  canvas.width = Math.max(1, Math.round(w * dpr));
+  canvas.height = Math.max(1, Math.round(h * dpr));
+  scale = Math.min(w / VW, h / VH);
+  ox = (w - VW * scale) / 2;
+  oy = (h - VH * scale) / 2;
+}
+addEventListener("resize", resize);
+
+// ── controls ───────────────────────────────────────────────────────────────
+const betInput = $("bet"), countInput = $("count");
+
+function betValue(){
+  const v = parseFloat(betInput.value);
+  return isFinite(v) && v > 0 ? Math.round(v * 100) / 100 : 0;
+}
+function countValue(){
+  const v = parseInt(countInput.value, 10);
+  return isFinite(v) && v > 0 ? Math.min(500, v) : 0;
+}
+
+const minBet = () => MODES[prog.mode].minBet;
+function refreshCost(){
+  const total = betValue() * countValue();
+  const afford = total > 0 && total <= balance + 1e-9;
+  const tooLow = betValue() > 0 && betValue() < minBet() - 1e-9;
+  $("cost").innerHTML = pendingMode ? `<span class="warn">Switching mode — waiting for the board to clear…</span>`
+    : tooLow ? `<span class="warn">${MODES[prog.mode].name} needs at least ${money(minBet())} per ball</span>`
+    : total > 0
+    ? (afford ? `Costs <b>${money(total)}</b>`
+              : `<span class="warn">Need ${money(total)} — you have ${money(balance)}</span>`)
+    : `Set a price and a count`;
+  $("drop").disabled = !afford || tooLow || !!pendingMode;
+}
+
+// ── game mode ──────────────────────────────────────────────────────────────
+let pendingMode = null;   // requested while balls were still in play
+function applyMode(mode){
+  prog.mode = mode;
+  SLOTS = MODES[mode].slots;
+  WEIGHTS = MODES[mode].weights;
+  ODDS = MODES[mode].odds;
+  TOP_MULT = Math.max(...SLOTS);
+  hits.fill(0); topHits = 0;
+  for(const b of bins){ b.flash = 0; b.bump = 0; }
+  const topLbl = TOP_MULT + "×";
+  $("k-top").textContent = topLbl + " CHANCE";
+  $("k-tophits").textContent = topLbl + " HITS";
+  $("s-top").textContent = (slotChance(TOP_MULT) * 100).toFixed(TOP_MULT >= 100 ? 3 : 1) + "%";
+  $("tagline").textContent = `${MODES[mode].name.toUpperCase()} · ${SLOTS.length} SLOTS · ${ROWS} ROWS · ${TOP_MULT}× AT ${(slotChance(TOP_MULT)*100).toFixed(TOP_MULT >= 100 ? 3 : 1)}%`;
+  document.querySelectorAll("[data-mode]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.mode === mode)));
+  if(betValue() < minBet()) betInput.value = minBet().toFixed(2);
+  renderModeInfo();
+  saveProgress(); markDirty(); markProgDirty();
+}
+function renderModeInfo(){
+  const el = $("modeInfo");
+  const pct = n => (n * 100).toFixed(1) + "%";
+  if(isRisk()){
+    const zero = RISK_ODDS.reduce((a, w, i) => a + (RISK_SLOTS[i] === 0 ? w : 0), 0);
+    const lose = RISK_ODDS.reduce((a, w, i) => a + (RISK_SLOTS[i] < 1 ? w : 0), 0);
+    el.className = "modeinfo hr";
+    el.innerHTML = `<b>High Risk, High Reward.</b> Walls pay <b>1000×</b> (1 in ${Math.round(1 / (2 * RISK_ODDS[0])).toLocaleString()}), then 100× · 20× · 4×. `
+      + `<b>${pct(zero)}</b> of balls pay <b>0×</b>, <b>${pct(lose)}</b> lose money. `
+      + `Table return <b>${pct(baseRTP("risk"))}</b> (house edge ${pct(1 - baseRTP("risk"))}); with your payout bonus <b>${pct(theoreticalRTP())}</b>. `
+      + `Min ${money(RISK_MIN_BET)}/ball. Payout % bonuses (rebirths, Rich Blood, Lucky Pins) apply; Golden Balls and Soft Center do <b>not</b>. Expect long losing streaks.`;
+  } else {
+    el.className = "modeinfo";
+    el.innerHTML = `<b>Classic.</b> Gentle table, top pocket 10×. Table return <b>${pct(baseRTP("classic"))}</b>; with your bonuses <b>${pct(theoreticalRTP())}</b>. All upgrades and perks apply.`;
+  }
+}
+function requestMode(mode){
+  if(!MODES[mode] || (mode === prog.mode && !pendingMode)) return;
+  if(mode === "risk" && !confirm(
+    "Switch to HIGH RISK, HIGH REWARD?\n\n" +
+    "• Walls pay 1000×, but about 84% of balls pay 0× and 94% lose money.\n" +
+    `• Table return ${(baseRTP("risk") * 100).toFixed(1)}% (a ${(100 - baseRTP("risk") * 100).toFixed(1)}% house edge) vs ${(baseRTP("classic") * 100).toFixed(1)}% in Classic.\n` +
+    `• Minimum ${money(RISK_MIN_BET)} per ball. Golden Balls and Soft Center are off; payout % bonuses still apply.\n\n` +
+    "You can switch back any time the board is empty.")) return;
+  if(balls.length || queue.length){ pendingMode = mode === prog.mode ? null : mode; markDirty(); return; }
+  pendingMode = null;
+  applyMode(mode);
+}
+document.querySelectorAll("[data-mode]").forEach(b =>
+  b.addEventListener("click", () => requestMode(b.dataset.mode)));
+
+function refreshBank(){ markDirty(); }
+
+function renderBank(){
+  $("balance").textContent = money(balance);
+  const s = $("session");
+  s.textContent = (session >= 0 ? "+" : "") + money(session).replace("-","");
+  s.className = "v " + (session > 0 ? "up" : session < 0 ? "down" : "");
+  $("s-dropped").textContent = dropped.toLocaleString();
+  $("s-wagered").textContent = money(wagered);
+  $("s-returned").textContent = money(returned);
+  $("s-rtp").textContent = wagered > 0 ? (returned / wagered * 100).toFixed(1) + "%" : "—";
+  $("s-tophits").textContent = String(topHits);
+  $("s-bonus").textContent = "+" + Math.round((payBonus() - 1) * 100) + "%";
+  $("s-golden").textContent = prog.up.golden ? (goldChance() * 100).toFixed(0) + "% · " + goldMult() + "×" : "—";
+  $("theo").textContent = (theoreticalRTP() * 100).toFixed(1) + "%";
+  $("theoNote").textContent = isRisk()
+    ? "High Risk mode: the table has a 3% house edge before bonuses. Most balls pay nothing; the long run is dominated by rare 100× and 1000× hits."
+    : "Odds are weighted in your favour; rebirths and upgrades raise it further.";
+  renderModeInfo();
+  refreshCost();
+}
+
+let uiDirty = false;
+function markDirty(){ uiDirty = true; }
+
+function flushUI(){
+  if(!uiDirty) return;
+  uiDirty = false;
+  renderLog();
+  renderBank();
+}
+
+function pushLog(mult, payout, bet, eff, golden){
+  log.unshift({ mult, payout, bet, eff: eff === undefined ? mult : eff, golden });
+  if(log.length > 40) log.pop();
+  markDirty();
+}
+
+function renderLog(){
+  const el = $("log");
+  el.innerHTML = log.map(e => {
+    const net = e.payout - e.bet;
+    const col = net > 0 ? "var(--jade)" : net < 0 ? "#e0705c" : "var(--ash)";
+    return `<div class="row">
+      <span class="m" style="color:${e.golden ? "#ffd24a" : SLOT_COLOR[e.mult]}">${e.golden ? "✨ " : ""}${+e.eff.toFixed(2)}×</span>
+      <span class="p" style="color:${col}">${net >= 0 ? "+" : ""}${money(net)}</span>
+    </div>`;
+  }).join("");
+}
+
+betInput.addEventListener("input", refreshCost);
+countInput.addEventListener("input", refreshCost);
+document.querySelectorAll("[data-bet]").forEach(b =>
+  b.addEventListener("click", () => { betInput.value = b.dataset.bet; refreshCost(); }));
+document.querySelectorAll("[data-count]").forEach(b =>
+  b.addEventListener("click", () => { countInput.value = b.dataset.count; refreshCost(); }));
+
+$("drop").addEventListener("click", dropBatch);
+$("reset").textContent = "Reset bank to " + money(startBalance()).replace(".00", "");
+$("reset").addEventListener("click", () => {
+  balance = startBalance(); session = 0; dropped = 0; wagered = 0; returned = 0;
+  hits.fill(0); log.length = 0; topHits = 0;
+  $("log").innerHTML = `<div class="empty">Nothing dropped yet. Set a price and a count, then drop.</div>`;
+  save(); refreshBank();
+});
+addEventListener("keydown", e => {
+  if(e.key === "Enter" && !$("drop").disabled &&
+     document.activeElement && document.activeElement.tagName === "INPUT"){
+    dropBatch();
+  }
+});
+
+function dropBatch(){
+  const bet = betValue(), n = countValue();
+  const total = bet * n;
+  if(pendingMode || bet < minBet() - 1e-9) return;
+  if(!(total > 0) || total > balance + 1e-9) return;
+  balance -= total;
+  wagered += total;
+  dropped += n;
+  for(let i = 0; i < n; i++) queue.push(bet);
+  save(); refreshBank();
+}
+
+// ── simulation ─────────────────────────────────────────────────────────────
+// Tuned so a ball cascades roughly one gap per row (a binomial walk) instead of
+// skating sideways across the board. VX_MAX is the important one: without it the
+// scatter compounds and the landing distribution flattens to uniform.
+const GRAVITY = 1500, REST = 0.45, MAX_V = 460;
+// Tuned empirically against the 11-row binomial for this board: the landing
+// spread, the 10x hit rate and the RTP all track theory closely. Re-tune these
+// if you change SLOTS - the row count changes with it.
+const VX_DRAG = 0.90, VX_MAX = 280, CONTACT_DAMP = 0.90;
+// Off each pin the ball leaves at KICK..KICK+KICK_JIT px/s sideways (tuned so it reaches
+// the next row's pin, like a real board), plus a faint drift toward that pin: at most
+// NUDGE_MAX px/s^2, a tenth of gravity - never a visible pull.
+const KICK = 210, KICK_JIT = 40, NUDGE = 1.5, NUDGE_MAX = 150;
+
+function spawn(bet){
+  const target = pickSlot();
+  balls.push({
+    target,
+    T: target - (SLOTS.length - 1) / 2,   // the slot, in pin spacings from the centre
+    nextX: null,                          // the pin this ball is bouncing toward
+    // spread the entry a little: identical spawn points stack into a visible
+    // clump when a large batch is streaming out
+    x: VW/2 + (Math.random() - 0.5) * 17,
+    y: TOP - 46 - Math.random() * 10,
+    vx: (Math.random() - 0.5) * 60,
+    vy: 0,
+    bet,
+    golden: Math.random() < goldChance(),
+    dead: 0,
+    landed: -1,
+    lastPeg: null,
+    trail: []
+  });
+}
+
+function step(dt){
+  // release queued balls on a stagger so a batch reads as a stream
+  if(queue.length){
+    queueTimer -= dt;
+    while(queue.length && queueTimer <= 0){
+      spawn(queue.shift());
+      queueTimer += Math.max(0.05, 0.12 - queue.length * 0.0005);
+    }
+  }
+
+  const SUB = 3, h = dt / SUB;
+  for(let s = 0; s < SUB; s++){
+    for(let i = balls.length - 1; i >= 0; i--){
+      const b = balls[i];
+      if(b.landed >= 0){ b.dead += h; continue; }
+
+      b.vy = Math.min(MAX_V, b.vy + GRAVITY * h);
+      b.vx *= Math.pow(VX_DRAG, h * 60);
+      b.x += b.vx * h;
+      b.y += b.vy * h;
+
+      // Resolve against the single deepest peg only. Resolving every overlapping
+      // peg each substep (and re-hitting the same peg on the next one) pumped
+      // lateral energy in and flattened the landing distribution to uniform.
+      const r0 = Math.max(0, Math.floor((b.y - TOP) / ROW_H) - 1);
+      const r1 = Math.min(pegRows.length - 1, r0 + 2);
+      let best = null, bestOverlap = 0;
+      for(let r = r0; r <= r1; r++){
+        const row = pegRows[r];
+        if(Math.abs(row.y - b.y) > ROW_H) continue;
+        for(const p of row.pegs){
+          const dx = b.x - p.x, dy = b.y - p.y;
+          const min = PEG_R + BALL_R;
+          const d2 = dx*dx + dy*dy;
+          if(d2 >= min*min) continue;
+          const overlap = min - Math.sqrt(d2);
+          if(overlap > bestOverlap){ bestOverlap = overlap; best = p; }
+        }
+      }
+      if(best){
+        const min = PEG_R + BALL_R;
+        let dx = b.x - best.x, dy = b.y - best.y;
+        let d = Math.sqrt(dx*dx + dy*dy);
+        if(d === 0){ dx = (Math.random() - 0.5) || 0.1; dy = -1; d = Math.sqrt(dx*dx + 1); }
+        const nx = dx/d, ny = dy/d;
+        b.x = best.x + nx * min;
+        b.y = best.y + ny * min;
+        const vn = b.vx*nx + b.vy*ny;
+        if(vn < 0){
+          b.vx -= (1 + REST) * vn * nx;
+          b.vy -= (1 + REST) * vn * ny;
+        }
+        // A fresh pin: bounce left or right with the odds that still lead to this ball's
+        // slot (grazing the same pin again changes nothing).
+        if(b.lastPeg !== best){
+          const m = ROWS - best.r;                        // pins left, this one included
+          const rights = b.T - best.o + m / 2;            // right-bounces still needed
+          const pRight = Math.max(0, Math.min(1, rights / m));
+          const dir = Math.random() < pRight ? 1 : -1;
+          b.vx = dir * (KICK + Math.random() * KICK_JIT);
+          b.nextX = best.x + dir * GAP / 2;
+          b.lastPeg = best;
+        }
+        // A real plinko ball sheds most of its energy on every pin; without this
+        // it skims sideways instead of tumbling pin to pin.
+        b.vx *= CONTACT_DAMP;
+        b.vy *= CONTACT_DAMP;
+        best.lit = 1;
+      }
+      // clamp after the collision response, not before it
+      b.vx = Math.max(-VX_MAX, Math.min(VX_MAX, b.vx));
+
+      // A faint drift toward the pin it bounced toward. No pull toward the slot.
+      if(b.nextX !== null){
+        b.vx += Math.max(-NUDGE_MAX, Math.min(NUDGE_MAX, (b.nextX - b.x) * NUDGE * 60)) * h;
+      }
+
+      // side walls
+      const lo = BIN_LEFT + BALL_R, hi = BIN_LEFT + SLOTS.length * BIN_W - BALL_R;
+      if(b.x < lo){ b.x = lo; b.vx = Math.abs(b.vx) * REST; }
+      if(b.x > hi){ b.x = hi; b.vx = -Math.abs(b.vx) * REST; }
+
+      // into a bin: it pays the pocket it actually fell into
+      if(b.y >= BIN_TOP){
+        const idx = Math.max(0, Math.min(SLOTS.length - 1, Math.floor((b.x - BIN_LEFT) / BIN_W)));
+        settle(b, idx);
+      }
+    }
+  }
+
+  for(let i = balls.length - 1; i >= 0; i--){
+    if(balls[i].dead > 0.5) balls.splice(i, 1);
+  }
+  for(const row of pegRows) for(const p of row.pegs) p.lit *= 0.86;
+  for(const bin of bins){ bin.flash *= 0.9; bin.bump *= 0.84; }
+}
+
+function settle(b, idx){
+  b.landed = idx;
+  b.vx = 0; b.vy = 0;
+  const mult = SLOTS[idx];
+  const eff = slotValue(idx) * payBonus() * (b.golden ? goldMult() : 1);
+  const payout = Math.round(b.bet * eff * 100) / 100;
+  prog.life.dropped++;
+  if(mult === 10) prog.life.tens++;          // the 10x goals: Classic's wall only
+  if(b.golden) prog.life.golden++;
+  if(payout - b.bet > prog.life.bestWin) prog.life.bestWin = payout - b.bet;
+  if(mult === TOP_MULT) toast(`${b.golden ? "✨ GOLDEN " : ""}${mult}× · +${money(payout)}`, b.golden ? "gold" : "win");
+  else if(b.golden && eff >= 2) toast(`✨ Golden ${eff.toFixed(1)}× · +${money(payout)}`, "gold");
+  balance += payout;
+  returned += payout;
+  session += payout - b.bet;
+  hits[idx]++;
+  if(mult === TOP_MULT) topHits++;
+  bins[idx].flash = 1;
+  bins[idx].bump = 1;
+  pushLog(mult, payout, b.bet, eff, b.golden);
+  if(balance > prog.life.peak) prog.life.peak = balance;
+  checkGoals();
+  save();
+  markDirty(); markProgDirty();
+}
+
+// ── rendering ──────────────────────────────────────────────────────────────
+function roundRect(x, y, w, h, r){
+  ctx.beginPath();
+  ctx.moveTo(x+r, y);
+  ctx.arcTo(x+w, y, x+w, y+h, r);
+  ctx.arcTo(x+w, y+h, x, y+h, r);
+  ctx.arcTo(x, y+h, x, y, r);
+  ctx.arcTo(x, y, x+w, y, r);
+  ctx.closePath();
+}
+
+function draw(){
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  ctx.save();
+  ctx.translate(ox, oy);
+  ctx.scale(scale, scale);
+
+  // lacquered field under a single overhead lamp
+  const lamp = ctx.createRadialGradient(VW/2, -40, 20, VW/2, VH*0.55, VH*1.05);
+  lamp.addColorStop(0, "#3a2a22");
+  lamp.addColorStop(0.45, "#241a16");
+  lamp.addColorStop(1, "#140f0d");
+  ctx.fillStyle = lamp;
+  roundRect(SIDE*0.4, 8, VW - SIDE*0.8, VH - 16, 16);
+  ctx.fill();
+  ctx.strokeStyle = "rgba(201,162,39,.18)";
+  ctx.lineWidth = 1.5;
+  ctx.stroke();
+
+  // drop chute
+  ctx.fillStyle = "rgba(201,162,39,.12)";
+  roundRect(VW/2 - 26, 12, 52, 40, 8);
+  ctx.fill();
+  ctx.fillStyle = "rgba(244,236,224,.30)";
+  ctx.font = "600 10px ui-monospace, monospace";
+  ctx.textAlign = "center";
+  ctx.fillText("DROP", VW/2, 37);
+
+  // pegs, each with a small cast shadow so the lamp reads as real
+  for(const row of pegRows){
+    for(const p of row.pegs){
+      ctx.fillStyle = "rgba(0,0,0,.45)";
+      ctx.beginPath(); ctx.arc(p.x, p.y + 2.4, PEG_R, 0, Math.PI*2); ctx.fill();
+      if(p.lit > 0.02){
+        ctx.save();
+        ctx.globalCompositeOperation = "lighter";
+        ctx.fillStyle = `rgba(255,224,138,${p.lit * 0.5})`;
+        ctx.beginPath(); ctx.arc(p.x, p.y, PEG_R + 7 * p.lit, 0, Math.PI*2); ctx.fill();
+        ctx.restore();
+      }
+      const g = ctx.createLinearGradient(p.x - PEG_R, p.y - PEG_R, p.x + PEG_R, p.y + PEG_R);
+      g.addColorStop(0, p.lit > 0.02 ? "#fff2c8" : "#e8cf7a");
+      g.addColorStop(1, "#8a6d18");
+      ctx.fillStyle = g;
+      ctx.beginPath(); ctx.arc(p.x, p.y, PEG_R, 0, Math.PI*2); ctx.fill();
+    }
+  }
+
+  drawBins();
+
+  // balls
+  for(const b of balls){
+    const fade = b.landed >= 0 ? Math.max(0, 1 - b.dead / 0.5) : 1;
+    ctx.globalAlpha = fade;
+    ctx.fillStyle = "rgba(0,0,0,.4)";
+    ctx.beginPath(); ctx.arc(b.x, b.y + 2.5, BALL_R, 0, Math.PI*2); ctx.fill();
+    const bg = ctx.createRadialGradient(b.x - 3, b.y - 4, 1, b.x, b.y, BALL_R);
+    if(b.golden){
+      bg.addColorStop(0, "#fff6c2");
+      bg.addColorStop(0.5, "#ffd24a");
+      bg.addColorStop(1, "#b07d0a");
+    } else {
+      bg.addColorStop(0, "#fffaf0");
+      bg.addColorStop(0.55, "#e9d9be");
+      bg.addColorStop(1, "#a8906a");
+    }
+    ctx.fillStyle = bg;
+    ctx.beginPath(); ctx.arc(b.x, b.y, BALL_R, 0, Math.PI*2); ctx.fill();
+    ctx.globalAlpha = 1;
+  }
+
+  ctx.restore();
+}
+
+function drawBins(){
+  const maxHit = Math.max(1, ...hits);
+  for(let i = 0; i < SLOTS.length; i++){
+    const m = SLOTS[i];
+    const col = SLOT_COLOR[m];
+    const x = BIN_LEFT + i * BIN_W;
+    const bin = bins[i];
+    const lift = bin.bump * 5;
+
+    // live histogram: the board showing you its own distribution
+    if(hits[i] > 0){
+      const hgt = (hits[i] / maxHit) * (BIN_H - 34);
+      ctx.fillStyle = "rgba(255,255,255,.045)";
+      roundRect(x + 3, BIN_TOP + BIN_H - hgt - 2, BIN_W - 6, hgt, 3);
+      ctx.fill();
+    }
+
+    ctx.save();
+    ctx.translate(0, lift);
+
+    if(bin.flash > 0.02){
+      ctx.save();
+      ctx.globalCompositeOperation = "lighter";
+      ctx.fillStyle = col;
+      ctx.globalAlpha = bin.flash * 0.4;
+      roundRect(x + 1, BIN_TOP - 6, BIN_W - 4, 46, 8);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    const g = ctx.createLinearGradient(0, BIN_TOP, 0, BIN_TOP + 40);
+    g.addColorStop(0, col);
+    g.addColorStop(1, shade(col, -0.42));
+    ctx.fillStyle = g;
+    roundRect(x + 2, BIN_TOP, BIN_W - 4, 38, 7);
+    ctx.fill();
+
+    ctx.strokeStyle = `rgba(255,255,255,${0.10 + bin.flash * 0.5})`;
+    ctx.lineWidth = 1;
+    ctx.stroke();
+
+    ctx.fillStyle = m === 0 ? "rgba(244,236,224,.5)" : "#1a1210";
+    ctx.font = `700 ${m >= 1000 ? 12 : m >= 100 ? 13 : m >= 10 ? 15 : 14}px ui-monospace, monospace`;
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText((m === 0 && prog.up.soft ? slotValue(i).toFixed(1) : m) + "×", x + BIN_W/2, BIN_TOP + 20);
+
+    ctx.fillStyle = "rgba(244,236,224,.34)";
+    ctx.font = "600 9px ui-monospace, monospace";
+    ctx.fillText(hits[i] ? String(hits[i]) : "", x + BIN_W/2, BIN_TOP + 50);
+
+    ctx.restore();
+  }
+  ctx.textBaseline = "alphabetic";
+}
+
+function shade(hex, amt){
+  const r = parseInt(hex.slice(1,3),16), g = parseInt(hex.slice(3,5),16), b = parseInt(hex.slice(5,7),16);
+  const f = v => Math.max(0, Math.min(255, Math.round(v * (1 + amt))));
+  return `rgb(${f(r)},${f(g)},${f(b)})`;
+}
+
+// ── progression UI ─────────────────────────────────────────────────────────
+let progDirty = true;
+function markProgDirty(){ progDirty = true; }
+document.querySelectorAll(".tab").forEach(t => t.addEventListener("click", () => {
+  document.querySelectorAll(".tab").forEach(x => x.setAttribute("aria-selected", String(x === t)));
+  document.querySelectorAll(".pane").forEach(p => { p.hidden = p.id !== "pane-" + t.dataset.tab; });
+  markProgDirty();
+}));
+
+function renderProgress(){
+  // shop
+  $("shop").innerHTML = UPGRADES.map(u => {
+    const l = prog.up[u.id], maxed = l >= u.max, cost = upCost(u);
+    return `<div class="item"><div class="top"><span class="name">${u.name}</span><span class="lvl">LV ${l}/${u.max}</span></div>
+      <div class="desc">${u.desc(l)}</div>
+      ${u.id === "auto" && l ? `<label class="toggle"><input type="checkbox" data-auto ${prog.autoOn ? "checked" : ""}> Auto-drop on</label>` : ""}
+      <button class="buy${maxed ? " max" : ""}" data-up="${u.id}" ${maxed || balance < cost ? "disabled" : ""}>${maxed ? "MAXED" : "BUY · " + money(cost)}</button></div>`;
+  }).join("");
+  // rebirth
+  const need = rebirthNeed(), gain = rebirthGain();
+  $("rbCount").textContent = prog.rebirths;
+  $("rbBar").style.width = Math.min(100, balance / need * 100).toFixed(1) + "%";
+  $("rbNeed").innerHTML = gain
+    ? `Ready! Rebirth now for <b class="now">${gain} point${gain > 1 ? "s" : ""}</b> (more money = more points).`
+    : `${money(balance)} of ${money(need)}`;
+  $("rebirthBtn").disabled = !gain;
+  $("rpCount").textContent = prog.rp;
+  $("perks").innerHTML = PERKS.map(p => {
+    const l = prog.perks[p.id], maxed = l >= p.max, cost = p.cost(l);
+    return `<div class="item"><div class="top"><span class="name">${p.name}</span><span class="lvl">LV ${l}/${p.max}</span></div>
+      <div class="desc">${p.desc(l)}</div>
+      <button class="buy${maxed ? " max" : ""}" data-perk="${p.id}" ${maxed || prog.rp < cost ? "disabled" : ""}>${maxed ? "MAXED" : "BUY · " + cost + " RP"}</button></div>`;
+  }).join("");
+  const badge = $("rbBadge");
+  badge.hidden = !prog.rebirths;
+  badge.textContent = "REBIRTH " + prog.rebirths;
+  // goals + daily
+  const left = prog.lastDaily + DAILY_MS - Date.now();
+  $("dailyText").innerHTML = left <= 0
+    ? `Your daily bonus is ready: <b class="now">${money(dailyAmount())}</b>.`
+    : `Next bonus in <b>${Math.floor(left / 3600e3)}h ${Math.floor(left % 3600e3 / 60e3)}m</b>.`;
+  $("dailyBtn").disabled = left > 0;
+  const doneCount = GOALS.filter(g => prog.done[g.id]).length;
+  $("goalCount").textContent = doneCount + " / " + GOALS.length;
+  $("goals").innerHTML = GOALS.map(g => `<div class="goal${prog.done[g.id] ? " done" : ""}">
+      <span class="ic">${prog.done[g.id] ? "✔" : "○"}</span>
+      <span><span class="gname">${g.name}</span><span class="gdesc">${g.desc}</span></span>
+      <span class="rw">+${money(g.reward * (1 + prog.rebirths)).replace(".00", "")}</span></div>`).join("");
+  // dots on tabs: something to buy / claim
+  const dot = (tab, on) => {
+    const t = document.querySelector(`.tab[data-tab="${tab}"]`);
+    let d = t.querySelector(".dot");
+    if(on && !d){ d = document.createElement("span"); d.className = "dot"; t.appendChild(d); }
+    if(!on && d) d.remove();
+  };
+  dot("shop", UPGRADES.some(u => prog.up[u.id] < u.max && balance >= upCost(u)));
+  dot("rebirth", gain > 0 || PERKS.some(p => prog.perks[p.id] < p.max && prog.rp >= p.cost(prog.perks[p.id])));
+  dot("goals", left <= 0);
+}
+
+document.querySelector("aside").addEventListener("click", e => {
+  const up = e.target.closest("[data-up]"), perk = e.target.closest("[data-perk]");
+  if(up){
+    const u = UPGRADES.find(x => x.id === up.dataset.up);
+    const cost = upCost(u);
+    if(prog.up[u.id] >= u.max || balance < cost) return;
+    balance -= cost; prog.up[u.id]++; prog.life.bought++;
+    toast(`${u.name} → LV ${prog.up[u.id]}`);
+    checkGoals(); save(); markDirty(); markProgDirty();
+  } else if(perk){
+    const p = PERKS.find(x => x.id === perk.dataset.perk);
+    const cost = p.cost(prog.perks[p.id]);
+    if(prog.perks[p.id] >= p.max || prog.rp < cost) return;
+    prog.rp -= cost; prog.perks[p.id]++;
+    toast(`${p.name} → LV ${prog.perks[p.id]}`);
+    save(); markDirty(); markProgDirty();
+  }
+});
+document.querySelector("aside").addEventListener("change", e => {
+  if(e.target.matches("[data-auto]")){ prog.autoOn = e.target.checked; saveProgress(); }
+});
+$("rebirthBtn").addEventListener("click", () => {
+  const gain = rebirthGain();
+  if(!gain) return;
+  if(!confirm(`Rebirth for ${gain} rebirth point${gain > 1 ? "s" : ""}?\n\nYou keep: rebirths (+10% payouts each), perks and goals.\nYou reset: your bank (back to ${money(startBalance())}) and shop upgrades.`)) return;
+  prog.rebirths++; prog.rp += gain;
+  for(const k in prog.up) prog.up[k] = 0;
+  queue.length = 0; balls.length = 0;
+  balance = startBalance();
+  session = 0; dropped = 0; wagered = 0; returned = 0; hits.fill(0); topHits = 0; log.length = 0;
+  $("log").innerHTML = `<div class="empty">A fresh run. Everything pays ${Math.round((payBonus() - 1) * 100)}% more now.</div>`;
+  $("reset").textContent = "Reset bank to " + money(startBalance()).replace(".00", "");
+  toast(`🔥 REBIRTH ${prog.rebirths} · +${gain} RP`, "gold");
+  checkGoals(); save(); markDirty(); markProgDirty();
+});
+$("dailyBtn").addEventListener("click", () => {
+  if(Date.now() - prog.lastDaily < DAILY_MS) return;
+  const cash = dailyAmount();
+  prog.lastDaily = Date.now();
+  balance += cash;
+  toast(`🎁 Daily bonus · +${money(cash)}`, "win");
+  save(); markDirty(); markProgDirty();
+});
+
+// auto-dropper: one ball at the current price, whenever it's affordable
+let autoTimer = 0;
+function autoStep(dt){
+  if(!prog.up.auto || !prog.autoOn) return;
+  autoTimer += dt;
+  const every = autoInterval();
+  while(autoTimer >= every){
+    autoTimer -= every;
+    const bet = betValue();
+    if(!(bet > 0) || bet > balance + 1e-9 || pendingMode || bet < minBet() - 1e-9) { autoTimer = 0; return; }
+    balance -= bet; wagered += bet; dropped++;
+    queue.push(bet);
+    markDirty();
+  }
+}
+
+// ── loop ───────────────────────────────────────────────────────────────────
+let last = performance.now();
+let progTick = 0;
+function loop(now){
+  const dt = Math.min(0.04, (now - last) / 1000);
+  last = now;
+  if(pendingMode && !balls.length && !queue.length){ const m = pendingMode; pendingMode = null; applyMode(m); }
+  autoStep(dt);
+  step(dt);
+  if(uiDirty) markProgDirty();
+  flushUI();
+  progTick += dt;
+  if(progDirty && progTick > 0.25){ progDirty = false; progTick = 0; renderProgress(); }
+  draw();
+  requestAnimationFrame(loop);
+}
+setInterval(markProgDirty, 30000); // the daily countdown
+
+applyMode(prog.mode);
+$("theo").textContent = (theoreticalRTP() * 100).toFixed(1) + "%";
+resize();
+renderLog();
+renderBank();
+renderProgress();
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>

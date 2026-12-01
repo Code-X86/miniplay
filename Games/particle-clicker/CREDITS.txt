@@ -1,0 +1,11 @@
+Particle Clicker
+Author: Igor Babuschkin, Kevin Dungs, Tadej Novak, Gabor Biro, Jiannan Zhang (CERN Webfest 2014)
+Source: https://github.com/particle-clicker/particle-clicker
+Version: d6762d5 (downloaded 2026-10-02)
+License: MIT (full text in LICENSE.txt)
+
+Modifications for austin-code.com Mini Play:
+- index.html: removed the Google Analytics loader (analytics is also off in js/helpers.js upstream).
+- index.html: jQuery 2.1.1, AngularJS 1.3.0-beta.17 and Bootstrap 3.3.1 JS are served from js/external/ instead of Google/MaxCDN (same files, unmodified; MIT licensed, licence headers kept in each file).
+- index.html: Font Awesome 4.2.0 is served from css/font-awesome.min.css + fonts/fontawesome-webfont.* instead of MaxCDN (Font Awesome by Dave Gandy: font under SIL OFL 1.1, CSS under MIT; files unmodified).
+- Added preview.png (a screenshot of the game) and this CREDITS.txt.

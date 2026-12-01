@@ -1,0 +1,9 @@
+Radius Raid
+Author: Jack Rugile
+Source: https://github.com/jackrugile/radius-raid-js13k
+Version: 361ab51 (downloaded 2026-10-02)
+License: MIT (full text in LICENSE.md)
+
+Modifications for austin-code.com Mini Play:
+- None. Files are byte-identical to the upstream source.
+- Added preview.png (a screenshot of the game) and this CREDITS.txt.

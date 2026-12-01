@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sequence</title>
+<link rel="icon" href="data:,">
+<style>
+  :root { --bg:#0e0e10; --fg:#f4f4f5; --dim:#a1a1aa; --card:#1c1c21; --tile:#26262c; --hit:#f4f4f5; --good:#3ddc84; --bad:#ff4d5e; }
+  * { box-sizing:border-box; margin:0; padding:0; }
+  html,body { height:100%; }
+  body { background:var(--bg); color:var(--fg); font:16px/1.4 system-ui,-apple-system,"Segoe UI",sans-serif; display:flex; align-items:center; justify-content:center; padding:16px; user-select:none; -webkit-tap-highlight-color:transparent; }
+  .screen { display:none; width:100%; max-width:440px; flex-direction:column; align-items:center; gap:18px; text-align:center; }
+  .screen.on { display:flex; }
+  h1 { font-size:40px; letter-spacing:-1px; }
+  .sub { color:var(--dim); }
+  button { font:inherit; font-weight:600; border:0; border-radius:999px; padding:14px 34px; background:var(--fg); color:var(--bg); cursor:pointer; transition:transform .1s; }
+  button:active { transform:scale(.96); }
+  .hud { display:flex; justify-content:space-between; width:100%; font-variant-numeric:tabular-nums; }
+  .hud b { font-size:22px; display:block; }
+  .hud span { color:var(--dim); font-size:12px; }
+  .lives { letter-spacing:4px; font-size:20px; }
+  .grid { display:grid; gap:8px; width:100%; aspect-ratio:1; }
+  .t { background:var(--tile); border-radius:12px; cursor:pointer; transition:background .15s, transform .12s; }
+  .grid.locked .t { cursor:default; }
+  .msg { height:22px; color:var(--dim); }
+  .big { font-size:64px; font-weight:800; font-variant-numeric:tabular-nums; }
+  .back { position:fixed; top:12px; left:16px; color:var(--dim); text-decoration:none; font-size:14px; }
+  .t.show { background:var(--hit); transform:scale(.96); }
+  .t.miss { background:var(--bad); }
+  .t.done { background:var(--good); }
+  /* fit-height: keep square boards inside short landscape windows (site iframe) */
+  .screen { max-width:min(440px, max(300px, calc(100vh - 170px))); }
+</style>
+</head>
+<body>
+<section class="screen on" id="sMenu">
+  <h1>Sequence</h1>
+  <p class="sub">Pads flash in a sequence. Repeat it in order.<br>Each round adds one more step. One mistake ends the game.</p>
+  <button id="startBtn">Start</button>
+  <p class="sub" id="best"></p>
+</section>
+
+<section class="screen" id="sGame">
+  <div class="hud">
+    <div><b id="lvl">1</b><span>Level</span></div>
+    <div><b id="step">0</b><span>Step</span></div>
+  </div>
+  <div class="grid locked" id="grid"></div>
+  <div class="msg" id="msg"></div>
+</section>
+
+<section class="screen" id="sEnd">
+  <p class="sub" id="endLbl">You reached level</p>
+  <div class="big" id="endVal"></div>
+  <p class="sub" id="endMsg"></p>
+  <button id="againBtn">Play again</button>
+</section>
+
+<script>
+
+const $ = id => document.getElementById(id);
+let timers = [];
+function show(id) { document.querySelectorAll('.screen').forEach(s => s.classList.toggle('on', s.id === id)); }
+const later = (fn, ms) => timers.push(setTimeout(fn, ms));
+function clearTimers() { timers.forEach(clearTimeout); timers = []; }
+const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+function getBest() { try { return +localStorage.getItem(KEY) || 0; } catch { return 0; } }
+// higher is better unless LOWER_BETTER; returns previous best
+function saveBest(v) { const b = getBest(); try { if (!b || (typeof LOWER_BETTER !== 'undefined' ? v < b : v > b)) localStorage.setItem(KEY, v); } catch {} return b; }
+function showBest() { const b = getBest(); $('best').textContent = b ? 'Best: ' + BEST_FMT(b) : ''; }
+function hearts(n, max) { return '♥'.repeat(n) + '♡'.repeat(max - n); }
+$('startBtn').onclick = () => startGame();
+$('againBtn').onclick = () => startGame();
+addEventListener('keydown', e => {
+  if (e.key !== 'Enter' && e.key !== ' ') return;
+  const on = document.querySelector('.screen.on').id;
+  if (on === 'sMenu' || on === 'sEnd') { e.preventDefault(); startGame(); }
+});
+
+
+const KEY = 'seq-best', BEST_FMT = b => 'level ' + b;
+const FREQ = [261.6, 293.7, 329.6, 349.2, 392.0, 440.0, 493.9, 523.3, 587.3];
+let level, seq, pos, locked, ac;
+function tone(i, ms = 300) {
+  try {
+    ac = ac || new (window.AudioContext || window.webkitAudioContext)();
+    if (ac.state === 'suspended') ac.resume();
+    const o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime;
+    o.type = 'sine'; o.frequency.value = FREQ[i];
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.18, t + .02); g.gain.exponentialRampToValueAtTime(.001, t + ms / 1000);
+    o.connect(g).connect(ac.destination); o.start(t); o.stop(t + ms / 1000 + .05);
+  } catch {}
+}
+function build() {
+  const g = $('grid'); g.innerHTML = ''; g.style.gridTemplateColumns = 'repeat(3, 1fr)';
+  for (let i = 0; i < 9; i++) {
+    const t = document.createElement('div'); t.className = 't';
+    t.addEventListener('pointerdown', () => tap(i, t)); g.appendChild(t);
+  }
+}
+function flash(i, ms) { const t = $('grid').children[i]; t.classList.add('show'); tone(i, ms); later(() => t.classList.remove('show'), ms); }
+function startGame() { clearTimers(); level = 1; seq = []; build(); show('sGame'); round(); }
+function round() {
+  seq.push(Math.floor(Math.random() * 9)); pos = 0; locked = true;
+  $('lvl').textContent = level; $('step').textContent = '0/' + seq.length;
+  $('grid').classList.add('locked'); $('msg').textContent = 'Watch…';
+  const gap = Math.max(260, 600 - level * 20), on = gap * .65;
+  seq.forEach((p, k) => later(() => flash(p, on), 600 + k * gap));
+  later(() => { locked = false; $('grid').classList.remove('locked'); $('msg').textContent = 'Your turn'; }, 600 + seq.length * gap);
+}
+function tap(i, t) {
+  if (locked) return;
+  if (seq[pos] === i) {
+    flash(i, 220); pos++; $('step').textContent = pos + '/' + seq.length;
+    if (pos === seq.length) { locked = true; $('msg').textContent = 'Nice!'; level++; later(round, 900); }
+  } else {
+    locked = true; t.classList.add('miss'); tone(0, 500);
+    const right = $('grid').children[seq[pos]]; right.classList.add('done');
+    $('msg').textContent = 'Wrong pad'; later(endGame, 1300);
+  }
+}
+function endGame() {
+  clearTimers(); const reached = level - 1;
+  $('endLbl').textContent = 'Sequences completed'; $('endVal').textContent = reached;
+  const best = saveBest(reached);
+  $('endMsg').textContent = reached > best ? 'New best!' : 'Best: ' + best;
+  show('sEnd'); showBest();
+}
+showBest();
+</script>
+</body>
+</html>

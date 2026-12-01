@@ -1,0 +1,9 @@
+Sokoban
+Author: Tania Rascia
+Source: https://github.com/taniarascia/sokoban
+Version: 23ee71c (downloaded 2026-10-02)
+License: MIT (full text in LICENSE.txt)
+
+Modifications for austin-code.com Mini Play:
+- None. Files are byte-identical to the upstream source.
+- Added preview.png (a screenshot of the game) and this CREDITS.txt.

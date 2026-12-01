@@ -1,0 +1,13 @@
+:HL["/Games/librecorsa/_next/static/chunks/2vd-uetgb9-er.css","style"]
+:HL["/Games/librecorsa/_next/static/chunks/2-ev-xi8q88h9.css","style"]
+:HL["/Games/librecorsa/_next/static/media/051742360c26797e-s.p.1bkzbscqrt8rl.woff2","font",{"crossOrigin":"","type":"font/woff2"}]
+:HL["/Games/librecorsa/_next/static/media/0acc7fdf55eb3220-s.p.3oprs0vbfre0x.woff2","font",{"crossOrigin":"","type":"font/woff2"}]
+:HL["/Games/librecorsa/_next/static/media/202f69fb654d2e8e-s.p.1v_zr0njtshul.woff2","font",{"crossOrigin":"","type":"font/woff2"}]
+:HL["/Games/librecorsa/_next/static/media/302dbd08bd035999-s.p.2azmp4gx5bgl6.woff2","font",{"crossOrigin":"","type":"font/woff2"}]
+:HL["/Games/librecorsa/_next/static/media/6fa46fa596aaf4bc-s.p.1-2x1wpjkw-25.woff2","font",{"crossOrigin":"","type":"font/woff2"}]
+:HL["/Games/librecorsa/_next/static/media/818ecf8a0ce7255e-s.p.2378ukffde967.woff2","font",{"crossOrigin":"","type":"font/woff2"}]
+:HL["/Games/librecorsa/_next/static/media/d88fc5ebcdbec3b6-s.p.1xat24709ezgo.woff2","font",{"crossOrigin":"","type":"font/woff2"}]
+:HL["/Games/librecorsa/_next/static/media/df93b8c0fb5f086f-s.p.1mskq72v5tu8i.woff2","font",{"crossOrigin":"","type":"font/woff2"}]
+:HL["/Games/librecorsa/_next/static/media/fd3f2d7cff5f3729-s.p.3pzoh97cr95ga.woff2","font",{"crossOrigin":"","type":"font/woff2"}]
+1:[["children",{"s":"__PAGE__","h":128}]]
+0:{"b":"qP129gye86Q0cmfM-wRFN","t":{"t":{"s":"","h":20,"c":"$Q1"}}}

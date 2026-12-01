@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Counterfeit Tycoon 2</title>
+<link href="fonts/fonts.css" rel="stylesheet">
+<!-- the game changes often: always load the current stylesheet and scripts, never a stale cached copy -->
+<script>document.write(`<link rel="stylesheet" href="style.css?v=20261003b">`);</script>
+</head>
+<body>
+
+<div id="app">
+<div id="loading">
+  <canvas id="splashCv" width="320" height="180" aria-label="Counterfeit Tycoon 2"></canvas>
+  <div id="splashUi"><div id="loadBar"><div id="loadFill"></div></div><p id="loadMsg">LOADING…</p><div id="splashTip"></div></div>
+  <div id="splashFoot"><span>v2.0</span><span>by Austin Miller &amp; Opus 5.5</span></div>
+</div>
+<header id="top">
+  <div class="brand" id="brand"><img src="assets/icons/pstack.png" alt=""><span><span id="brandWord">COUNTERFEIT</span><br>TYCOON <b>2</b></span></div>
+  <div class="stat big" id="cashStat"><img id="cashIcon" src="assets/icons/cash.png" alt=""><span id="cash">$0</span></div>
+  <div class="stat" title="Police heat. At 100% you get raided.">
+    <img src="assets/icons/heat.png" alt="">
+    <div class="meter"><div id="heatFill"></div></div><span id="heatTxt">0%</span>
+  </div>
+  <div class="stat" title="Power used / capacity"><img src="assets/icons/power.png" alt=""><span id="powerTxt">0/0</span></div>
+  <div id="inv"></div>
+  <button id="musicBtn" class="nav" title="Music on/off"><img id="musicIcon" src="assets/icons/music_on.png" alt="Music"></button>
+</header>
+
+<main id="layout">
+  <aside id="left">
+    <h2>City</h2>
+    <button id="cityBtn" class="btn gold" title="Switch city"><span id="cityName">Gary, IN</span><span class="sw">SWITCH ▾</span></button>
+    <div id="tracker" title="Open the quest log"></div>
+    <h2>Properties</h2>
+    <div id="props"></div>
+    <h2 id="storyTitle">Stories</h2>
+    <div id="building">
+      <img id="extImg" src="assets/ui/ext_1.png" alt="">
+      <div id="stories"></div>
+    </div>
+  </aside>
+
+  <section id="center">
+    <div class="tabs" id="tabbar">
+      <button id="tab_hideout" class="tab active">Hideout</button>
+      <button id="tab_map" class="tab">City Map</button>
+      <button id="tab_market" class="tab">Market</button>
+      <button id="tab_crew" class="tab">Crew</button>
+      <button id="tab_quests" class="tab">Quests</button>
+    </div>
+    <div id="eventBanner" hidden></div>
+    <div id="hideoutView">
+      <div id="floorLabel">
+        <button id="propPrev" class="nav" title="Previous property"><img src="assets/icons/arrow_left.png" alt="&lt;"></button>
+        <button id="storyDown" class="nav" title="Story down"><img src="assets/icons/arrow_down.png" alt="down"></button>
+        <span id="floorName"></span>
+        <button id="storyUp" class="nav" title="Story up"><img src="assets/icons/arrow_up.png" alt="up"></button>
+        <button id="propNext" class="nav" title="Next property"><img src="assets/icons/arrow_right.png" alt="&gt;"></button>
+      </div>
+      <div id="canvasWrap">
+        <canvas id="cv"></canvas>
+        <div id="lockedOverlay" hidden>
+          <img src="assets/icons/lock.png" alt="">
+          <p id="lockedMsg"></p>
+          <button id="lockedBuy" class="btn gold"></button>
+        </div>
+        <div id="tip" hidden></div>
+      </div>
+      <div id="hint">Pick a machine on the right, then click the floor to place it. Right-click or Esc cancels. Keys 1–5 switch stories.</div>
+    </div>
+    <div id="mapView" hidden>
+      <div id="mapWrap"><canvas id="mapCv"></canvas></div>
+      <div id="locPanel" hidden></div>
+      <div id="mapTop"><span id="weatherHud"></span><select id="gotoSel"><option value="">Go to…</option></select><button id="carBtn" class="btn small" hidden></button><button id="wardBtn" class="btn small" title="Change outfits (O)">👕 Wardrobe</button></div>
+      <div id="mapHint">WASD / arrows to walk · click a place (or pick one in "Go to…") to head there · walk into a door to go inside · C = get in/out of your car · dodge the patrol cars!</div>
+    </div>
+    <div id="questView" hidden></div>
+    <div id="crewView" hidden></div>
+    <div id="marketView" hidden>
+      <div id="marketBanner"><img id="marketImg" src="assets/ui/market_gary.png" alt=""><h2>THE STREET MARKET</h2><p id="marketSub">Move your product. Every sale draws a little heat.</p></div>
+      <div id="buyers"></div>
+    </div>
+  </section>
+
+  <aside id="right">
+    <h2>Build</h2>
+    <div id="tools">
+      <button id="toolDemolish" class="btn"><img src="assets/icons/trash.png" alt=""> Demolish (50% back)</button>
+    </div>
+    <div id="palette"></div>
+    <h2>Info</h2>
+    <div id="info"></div>
+    <div id="sysBtns"><button id="exportBtn" class="btn small gold">Export save</button> <button id="importBtn" class="btn small gold">Import save</button> <button id="resetBtn" class="btn small">Reset save</button></div>
+  </aside>
+</main>
+
+<div id="toasts"></div>
+<div id="importModal" hidden><div class="card">
+  <h3>IMPORT SAVE</h3>
+  <p>Paste an exported save string, or choose the exported .txt file. This replaces your current game.</p>
+  <textarea id="importText" spellcheck="false" placeholder="Paste base64 save here…"></textarea>
+  <input type="file" id="importFile" accept=".txt,text/plain" hidden>
+  <div id="importErr"></div>
+  <div class="acts"><button id="importPick" class="btn">Choose .txt file</button><span></span><button id="importCancel" class="btn">Cancel</button><button id="importLoad" class="btn gold">Load save</button></div>
+</div></div>
+<div id="cityModal" hidden><div class="card">
+  <div class="rmhead"><h3>ROAD MAP</h3><span id="rmHint"></span><button id="cityClose" class="btn">Exit ✕</button></div>
+  <div id="roadMap"></div>
+</div></div>
+<div id="offerModal" hidden><div class="card">
+  <div class="top"><img id="offerImg" src="" alt=""><div><h3 id="offerTitle"></h3><p id="offerText"></p></div></div>
+  <div id="offerRows"></div>
+  <div class="sum"><span id="offerPct"></span><span id="offerTotal"></span></div>
+  <div id="offerHeat"></div>
+  <div class="acts"><span></span><button id="offerDecline" class="btn">Decline</button><button id="offerAccept" class="btn gold">Sell everything</button></div>
+</div></div>
+<div id="chatModal" hidden><div class="scene">
+  <img class="bg" src="assets/ui/scene_alley.png" alt="">
+  <div class="plat them"></div><div class="actorwrap them"><img id="csThem" class="actor them" src="assets/ui/collector_big.png" alt=""></div>
+  <div class="plat me"></div><div class="actorwrap me"><img id="csMe" class="actor me" src="assets/ui/player_back.png" alt=""></div>
+  <div class="vignette"></div>
+  <button id="chatClose" title="Exit">✕</button>
+  <div class="dlg"><div id="dlgName"></div><div id="dlgText"></div><div id="dlgNext" hidden>▼</div></div>
+  <div id="chatChoices" hidden></div>
+</div></div>
+<div id="modal" hidden><div class="card"><img id="modalImg" src="assets/icons/cop.png" alt=""><h3 id="modalTitle"></h3><p id="modalText"></p><button id="modalOk" class="btn gold">OK</button></div></div>
+
+</div>
+
+<script>
+  // load order matters: each file uses what the ones before it defined
+  const GAME_FILES = ['splash', 'game', 'city', 'extras', 'secret', 'interior', 'fits', 'credits', 'void', 'obby', 'purple', 'tech', 'dev', 'hotbar', 'tutorial'];
+  const BUILD = '20261013b'; // site copy: fixed per upload so browsers and Cloudflare can cache
+  for (const f of GAME_FILES) document.write(`<script src="${f}.js?v=${BUILD}"><\/script>`);
+</script>
+</body>
+</html>

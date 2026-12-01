@@ -1,0 +1,207 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Color Recall</title>
+<style>
+  :root { --bg:#0e0e10; --fg:#f4f4f5; --dim:#a1a1aa; --card:#18181b; --line:#2a2a2e; }
+  * { box-sizing:border-box; margin:0; padding:0; }
+  html,body { height:100%; }
+  body { background:var(--bg); color:var(--fg); font:16px/1.4 system-ui,-apple-system,"Segoe UI",sans-serif; display:flex; flex-direction:column; align-items:center; justify-content:center; padding:16px; user-select:none; }
+  .screen { display:none; width:100%; max-width:440px; flex-direction:column; align-items:center; gap:18px; text-align:center; }
+  .screen.on { display:flex; }
+  h1 { font-size:40px; letter-spacing:-1px; }
+  .sub { color:var(--dim); }
+  button { font:inherit; font-weight:600; border:0; border-radius:999px; padding:14px 34px; background:var(--fg); color:var(--bg); cursor:pointer; transition:transform .1s; }
+  button:active { transform:scale(.96); }
+  .ghost { background:transparent; color:var(--fg); border:1px solid var(--line); }
+  .swatch { width:100%; aspect-ratio:1; border-radius:28px; position:relative; overflow:hidden; box-shadow:0 10px 40px rgba(0,0,0,.4); }
+  .count { position:absolute; inset:auto 0 18px 0; font-size:56px; font-weight:800; font-variant-numeric:tabular-nums; mix-blend-mode:difference; color:#fff; }
+  .round { color:var(--dim); font-variant-numeric:tabular-nums; }
+  .tune { display:flex; gap:14px; width:100%; }
+  .tune .swatch { flex:1; aspect-ratio:auto; min-height:360px; }
+  .sliders { display:flex; gap:10px; }
+  .sl { width:46px; border-radius:23px; position:relative; touch-action:none; cursor:pointer; box-shadow:inset 0 0 0 1px rgba(255,255,255,.12); }
+  .sl .knob { position:absolute; left:3px; right:3px; height:40px; border-radius:20px; border:3px solid #fff; box-shadow:0 2px 8px rgba(0,0,0,.5); pointer-events:none; }
+  .sl-lab { font-size:12px; color:var(--dim); margin-top:6px; }
+  .slw { display:flex; flex-direction:column; align-items:center; }
+  .tune { display:flex; flex-direction:row-reverse; gap:12px; width:100%; height:min(62vh,480px); }
+  #tuneSw { flex:1; aspect-ratio:auto; height:100%; }
+  .bars { display:flex; gap:10px; height:100%; }
+  .bw { display:flex; flex-direction:column; align-items:center; gap:6px; height:100%; }
+  .bar { position:relative; flex:1; width:44px; border-radius:22px; touch-action:none; cursor:pointer; box-shadow:inset 0 0 0 1px rgba(255,255,255,.12); }
+  .thumb { position:absolute; left:-4px; width:52px; height:28px; margin-top:-14px; border-radius:14px; border:4px solid #fff; box-shadow:0 2px 10px rgba(0,0,0,.55); pointer-events:none; }
+  .bar:focus-visible { outline:2px solid #fff; outline-offset:3px; }
+  .dl { font-size:12px; color:var(--dim); }
+  .compare { display:flex; width:100%; border-radius:28px; overflow:hidden; height:240px; }
+  .compare div { flex:1; display:flex; align-items:flex-end; justify-content:center; padding:12px; font-size:13px; font-weight:600; }
+  .score { font-size:64px; font-weight:800; font-variant-numeric:tabular-nums; }
+  .hist { display:grid; grid-template-columns:repeat(5,1fr); gap:8px; width:100%; }
+  .hist div { border-radius:12px; overflow:hidden; font-size:13px; font-weight:700; }
+  .hist i { display:block; height:34px; }
+  .hist span { display:block; padding:4px 0; background:var(--card); }
+  .row { display:flex; gap:10px; flex-wrap:wrap; justify-content:center; }
+  label.opt { color:var(--dim); font-size:14px; display:flex; gap:8px; align-items:center; }
+  select { font:inherit; background:var(--card); color:var(--fg); border:1px solid var(--line); border-radius:8px; padding:4px 8px; }
+</style>
+</head>
+<body>
+
+<section class="screen on" id="sMenu">
+  <h1>Color Recall</h1>
+  <p class="sub">You'll see a color for 5 seconds. Memorize it.<br>Then rebuild it from a random color using hue, saturation and brightness.</p>
+  <button id="startBtn">Start</button>
+  <p class="sub" id="best"></p>
+</section>
+
+<section class="screen" id="sLook">
+  <div class="round" id="lookRound"></div>
+  <div class="swatch" id="lookSw"><div class="count" id="countEl"></div></div>
+  <button class="ghost" id="readyBtn">I've got it</button>
+</section>
+
+<section class="screen" id="sTune">
+  <div class="round" id="tuneRound"></div>
+  <div class="tune">
+    <div class="swatch" id="tuneSw"></div>
+    <div class="bars">
+      <div class="bw"><div class="bar" id="dH"><div class="thumb"></div></div><div class="dl">Hue</div></div>
+      <div class="bw"><div class="bar" id="dS"><div class="thumb"></div></div><div class="dl">Sat</div></div>
+      <div class="bw"><div class="bar" id="dB"><div class="thumb"></div></div><div class="dl">Bright</div></div>
+    </div>
+  </div>
+  <button id="submitBtn">Submit</button>
+</section>
+
+<section class="screen" id="sResult">
+  <div class="round" id="resRound"></div>
+  <div class="score" id="resScore"></div>
+  <div class="compare"><div id="cmpTarget">Original</div><div id="cmpGuess">Yours</div></div>
+  <p class="sub" id="resMsg"></p>
+  <button id="nextBtn">Next</button>
+</section>
+
+<section class="screen" id="sEnd">
+  <h1 id="endScore"></h1>
+  <p class="sub" id="endMsg"></p>
+  <div class="hist" id="hist"></div>
+  <div class="row"><button id="againBtn">Play again</button></div>
+</section>
+
+<script>
+const ROUNDS = 5, LOOK_SECONDS = 5;
+const $ = id => document.getElementById(id);
+let round = 0, target, guess, results = [], timer = null;
+
+function show(id) { document.querySelectorAll('.screen').forEach(s => s.classList.toggle('on', s.id === id)); }
+function hsb2rgb(h, s, b) {           // h 0..360, s/b 0..100
+  s /= 100; b /= 100;
+  const k = n => (n + h / 60) % 6, f = n => b * (1 - s * Math.max(0, Math.min(k(n), 4 - k(n), 1)));
+  return [f(5), f(3), f(1)].map(v => Math.round(v * 255));
+}
+const css = c => { const [r, g, b] = hsb2rgb(c.h, c.s, c.b); return `rgb(${r},${g},${b})`; };
+function rgb2lab([r, g, b]) {
+  const lin = v => { v /= 255; return v > 0.04045 ? ((v + 0.055) / 1.055) ** 2.4 : v / 12.92; };
+  r = lin(r); g = lin(g); b = lin(b);
+  let x = (r * 0.4124 + g * 0.3576 + b * 0.1805) / 0.95047, y = r * 0.2126 + g * 0.7152 + b * 0.0722, z = (r * 0.0193 + g * 0.1192 + b * 0.9505) / 1.08883;
+  const f = t => t > 0.008856 ? Math.cbrt(t) : 7.787 * t + 16 / 116;
+  x = f(x); y = f(y); z = f(z);
+  return [116 * y - 16, 500 * (x - y), 200 * (y - z)];
+}
+function deltaE(a, b) {               // CIE76 in Lab
+  const A = rgb2lab(hsb2rgb(a.h, a.s, a.b)), B = rgb2lab(hsb2rgb(b.h, b.s, b.b));
+  return Math.hypot(A[0] - B[0], A[1] - B[1], A[2] - B[2]);
+}
+const scoreOf = d => Math.max(0, 10 * Math.exp(-d / 28));   // 0 diff = 10.00, ~20 = 4.9, ~60 = 1.2
+const rnd = (a, b) => a + Math.random() * (b - a);
+const randColor = () => ({ h: rnd(0, 360), s: rnd(25, 100), b: rnd(30, 100) });
+
+// ---- vertical sliders on the side: press anywhere on a bar and drag; arrow keys / scroll wheel nudge ----
+const DIALS = { h: { el: $('dH'), max: 360 }, s: { el: $('dS'), max: 100 }, b: { el: $('dB'), max: 100 } };
+const grad = f => `linear-gradient(to top, ${Array.from({ length: 13 }, (_, i) => css(f(i / 12))).join(',')})`;
+function paintDials() {
+  const { h, s, b } = guess;
+  DIALS.h.el.style.background = grad(t => ({ h: t * 360, s: 100, b: 100 }));
+  DIALS.s.el.style.background = grad(t => ({ h, s: t * 100, b }));
+  DIALS.b.el.style.background = grad(t => ({ h, s, b: t * 100 }));
+  for (const k in DIALS) {
+    const th = DIALS[k].el.firstElementChild;
+    th.style.top = (100 - guess[k] / DIALS[k].max * 100) + '%';
+    th.style.background = css(k === 'h' ? { h, s: 100, b: 100 } : guess);
+  }
+  $('tuneSw').style.background = css(guess);
+}
+function setVal(k, v) { guess[k] = Math.min(DIALS[k].max, Math.max(0, v)); paintDials(); }
+for (const k in DIALS) {
+  const D = DIALS[k], el = D.el; let drag = false;
+  const at = e => { const r = el.getBoundingClientRect(); setVal(k, (r.bottom - e.clientY) / r.height * D.max); };
+  el.addEventListener('pointerdown', e => { e.preventDefault(); el.setPointerCapture(e.pointerId); drag = true; at(e); });
+  el.addEventListener('pointermove', e => { if (drag) at(e); });
+  const end = () => { drag = false; };
+  el.addEventListener('pointerup', end); el.addEventListener('pointercancel', end);
+  el.addEventListener('wheel', e => { e.preventDefault(); setVal(k, guess[k] - Math.sign(e.deltaY) * D.max / 100); }, { passive: false });
+  el.tabIndex = 0;
+  el.addEventListener('keydown', e => {
+    const st = (e.shiftKey ? 5 : 1) * D.max / 100;
+    if (e.key === 'ArrowRight' || e.key === 'ArrowUp') { setVal(k, guess[k] + st); e.preventDefault(); }
+    if (e.key === 'ArrowLeft' || e.key === 'ArrowDown') { setVal(k, guess[k] - st); e.preventDefault(); }
+  });
+}
+
+// ---- flow ----
+function startGame() { round = 0; results = []; nextRound(); }
+function nextRound() {
+  round++; target = randColor();
+  const label = `${round} / ${ROUNDS}`;
+  $('lookRound').textContent = $('tuneRound').textContent = $('resRound').textContent = label;
+  $('lookSw').style.background = css(target);
+  show('sLook');
+  const look = LOOK_SECONDS, t0 = performance.now();
+  clearInterval(timer);
+  const tick = () => {
+    const left = Math.max(0, look - (performance.now() - t0) / 1000);
+    $('countEl').textContent = left.toFixed(2);
+    if (left <= 0) beginTune();
+  };
+  tick(); timer = setInterval(tick, 30);
+}
+function beginTune() {
+  clearInterval(timer);
+  guess = randColor();
+  show('sTune'); paintDials();
+}
+function submit() {
+  const d = deltaE(target, guess), sc = scoreOf(d);
+  results.push({ target, guess, sc });
+  $('resScore').textContent = sc.toFixed(2);
+  $('cmpTarget').style.background = css(target); $('cmpGuess').style.background = css(guess);
+  for (const id of ['cmpTarget', 'cmpGuess']) { const c = id === 'cmpTarget' ? target : guess; $(id).style.color = c.b > 60 && c.s < 60 ? '#000' : '#fff'; }
+  $('resMsg').textContent = sc > 9 ? 'Basically perfect.' : sc > 7.5 ? 'Really close!' : sc > 5 ? 'Not bad.' : sc > 2.5 ? 'In the neighbourhood.' : 'Way off!';
+  $('nextBtn').textContent = round >= ROUNDS ? 'See total' : 'Next';
+  show('sResult');
+}
+function endGame() {
+  const total = results.reduce((a, r) => a + r.sc, 0);
+  $('endScore').textContent = total.toFixed(2) + ' / 50';
+  let best = 0; try { best = +localStorage.getItem('cr-best') || 0; if (total > best) localStorage.setItem('cr-best', total.toFixed(2)); } catch {}
+  $('endMsg').textContent = total > best ? 'New best!' : `Best: ${best.toFixed(2)}`;
+  $('hist').innerHTML = results.map(r => `<div><i style="background:${css(r.target)}"></i><i style="background:${css(r.guess)}"></i><span>${r.sc.toFixed(1)}</span></div>`).join('');
+  show('sEnd'); showBest();
+}
+function showBest() { try { const b = localStorage.getItem('cr-best'); $('best').textContent = b ? `Best: ${b} / 50` : ''; } catch {} }
+
+$('startBtn').onclick = startGame;
+$('readyBtn').onclick = beginTune;
+$('submitBtn').onclick = submit;
+$('nextBtn').onclick = () => round >= ROUNDS ? endGame() : nextRound();
+$('againBtn').onclick = startGame;
+addEventListener('keydown', e => {
+  if (e.key !== 'Enter' && e.key !== ' ') return;
+  const on = document.querySelector('.screen.on').id;
+  ({ sMenu: startGame, sLook: beginTune, sTune: submit, sResult: () => $('nextBtn').click(), sEnd: startGame })[on]?.();
+});
+showBest();
+</script>
+</body>
+</html>

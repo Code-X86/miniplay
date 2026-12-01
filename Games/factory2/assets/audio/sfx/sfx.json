@@ -1,0 +1,219 @@
+[
+ {
+  "file": "ui_click.mp3",
+  "name": "ui_click",
+  "desc": "Short soft UI click.",
+  "use": "Buttons, tabs, menu picks",
+  "seconds": 0.05
+ },
+ {
+  "file": "cash_register.mp3",
+  "name": "cash_register",
+  "desc": "Classic \"cha-ching\": drawer rattle and two bells.",
+  "use": "Selling stacks, big payouts",
+  "seconds": 0.9
+ },
+ {
+  "file": "coin_pickup.mp3",
+  "name": "coin_pickup",
+  "desc": "Two quick rising chip-tune notes.",
+  "use": "Picking up cash on the sidewalk",
+  "seconds": 0.25
+ },
+ {
+  "file": "footstep_1.mp3",
+  "name": "footstep_1",
+  "desc": "Shoe on pavement (variant 1).",
+  "use": "Walking on sidewalks/roads",
+  "seconds": 0.09
+ },
+ {
+  "file": "footstep_2.mp3",
+  "name": "footstep_2",
+  "desc": "Shoe on pavement (variant 2).",
+  "use": "Alternate with footstep_1",
+  "seconds": 0.08
+ },
+ {
+  "file": "footstep_grass.mp3",
+  "name": "footstep_grass",
+  "desc": "Soft rustly step.",
+  "use": "Walking on grass, paths, fields",
+  "seconds": 0.14
+ },
+ {
+  "file": "car_horn.mp3",
+  "name": "car_horn",
+  "desc": "Two-tone car horn honk.",
+  "use": "Blocked by traffic / honking at you",
+  "seconds": 0.45
+ },
+ {
+  "file": "car_start.mp3",
+  "name": "car_start",
+  "desc": "Starter crank then engine catching.",
+  "use": "Getting into your car",
+  "seconds": 1.6
+ },
+ {
+  "file": "car_door.mp3",
+  "name": "car_door",
+  "desc": "Car door slam.",
+  "use": "Getting out of your car",
+  "seconds": 0.25
+ },
+ {
+  "file": "tire_screech.mp3",
+  "name": "tire_screech",
+  "desc": "Short tire squeal.",
+  "use": "Running a red light, sharp turns",
+  "seconds": 0.7
+ },
+ {
+  "file": "bump.mp3",
+  "name": "bump",
+  "desc": "Low thud with a metal clank.",
+  "use": "Bumping into traffic",
+  "seconds": 0.3
+ },
+ {
+  "file": "siren_whoop.mp3",
+  "name": "siren_whoop",
+  "desc": "Police \"whoop\" chirp.",
+  "use": "A patrol car spots you",
+  "seconds": 0.8
+ },
+ {
+  "file": "siren_loop.mp3",
+  "name": "siren_loop",
+  "desc": "Wailing police siren (loops).",
+  "use": "Crackdown events, chases",
+  "seconds": 3.7
+ },
+ {
+  "file": "raid_alarm.mp3",
+  "name": "raid_alarm",
+  "desc": "Urgent two-tone alarm.",
+  "use": "Police raid!",
+  "seconds": 1.8
+ },
+ {
+  "file": "bird_flap.mp3",
+  "name": "bird_flap",
+  "desc": "Flurry of wing flaps.",
+  "use": "Birds taking off",
+  "seconds": 0.6
+ },
+ {
+  "file": "pigeon_coo.mp3",
+  "name": "pigeon_coo",
+  "desc": "Soft pigeon \"coo-roo\".",
+  "use": "Idle birds nearby",
+  "seconds": 0.8
+ },
+ {
+  "file": "seagull.mp3",
+  "name": "seagull",
+  "desc": "Seagull \"kee-ow\" call.",
+  "use": "Beaches in Gary and Toledo",
+  "seconds": 0.6
+ },
+ {
+  "file": "dog_bark.mp3",
+  "name": "dog_bark",
+  "desc": "Two short barks.",
+  "use": "Dogs on the map",
+  "seconds": 0.7
+ },
+ {
+  "file": "shop_bell.mp3",
+  "name": "shop_bell",
+  "desc": "Bell over a shop door.",
+  "use": "Entering a place on the City Map",
+  "seconds": 1.2
+ },
+ {
+  "file": "purchase.mp3",
+  "name": "purchase",
+  "desc": "Soft coin-drop confirmation.",
+  "use": "Buying a deal / hiring crew",
+  "seconds": 0.5
+ },
+ {
+  "file": "error_buzz.mp3",
+  "name": "error_buzz",
+  "desc": "Low \"nope\" buzz.",
+  "use": "Not enough cash, locked, blocked",
+  "seconds": 0.25
+ },
+ {
+  "file": "achievement.mp3",
+  "name": "achievement",
+  "desc": "Bright rising arpeggio with sparkle.",
+  "use": "Achievement unlocked",
+  "seconds": 1.2
+ },
+ {
+  "file": "quest_complete.mp3",
+  "name": "quest_complete",
+  "desc": "Triumphant little fanfare.",
+  "use": "Main quest completed",
+  "seconds": 1.4
+ },
+ {
+  "file": "job_done.mp3",
+  "name": "job_done",
+  "desc": "Quick positive \"ding-ding\".",
+  "use": "Side job finished",
+  "seconds": 0.6
+ },
+ {
+  "file": "rain_loop.mp3",
+  "name": "rain_loop",
+  "desc": "Steady rain with random drips (loops).",
+  "use": "Rain weather",
+  "seconds": 5.5
+ },
+ {
+  "file": "thunder.mp3",
+  "name": "thunder",
+  "desc": "Distant rolling thunder.",
+  "use": "Occasional during rain",
+  "seconds": 3.5
+ },
+ {
+  "file": "wind_loop.mp3",
+  "name": "wind_loop",
+  "desc": "Whistling winter wind (loops).",
+  "use": "Snow weather",
+  "seconds": 5.4
+ },
+ {
+  "file": "crowd_loop.mp3",
+  "name": "crowd_loop",
+  "desc": "Busy crowd murmur (loops).",
+  "use": "Street fair / parade / market events",
+  "seconds": 5.5
+ },
+ {
+  "file": "splash.mp3",
+  "name": "splash",
+  "desc": "Small splash.",
+  "use": "Walking onto a pier / boats",
+  "seconds": 0.5
+ },
+ {
+  "file": "weather_change.mp3",
+  "name": "weather_change",
+  "desc": "Soft whoosh.",
+  "use": "Weather changes / new season",
+  "seconds": 1.2
+ },
+ {
+  "file": "event_start.mp3",
+  "name": "event_start",
+  "desc": "Street-band horn stab.",
+  "use": "A city event begins",
+  "seconds": 1.0
+ }
+]

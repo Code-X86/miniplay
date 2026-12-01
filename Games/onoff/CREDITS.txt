@@ -1,0 +1,9 @@
+ONOFF
+Author: Daniel Marino and Brad Dunbar
+Source: https://github.com/starzonmyarmz/js13k-2018
+Version: gh-pages cb1e2e4 (downloaded 2026-10-02)
+License: MIT (full text in LICENSE.txt)
+
+Modifications for austin-code.com Mini Play:
+- None to game files. Left out the refs/ folder (design reference images), the empty bin/ folder and package-lock.json.
+- Added preview.png (a screenshot of the game) and this CREDITS.txt.

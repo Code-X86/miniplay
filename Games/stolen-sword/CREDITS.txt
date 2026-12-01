@@ -1,0 +1,9 @@
+Stolen Sword
+Author: Ian Chiao
+Source: https://github.com/chiaogu/stolen-sword
+Version: gh-pages 6ec88c3 (built game) (downloaded 2026-10-02)
+License: MIT (full text in LICENSE.md)
+
+Modifications for austin-code.com Mini Play:
+- None. index.html and bundle.js are the project's own published build (gh-pages branch); LICENSE.md copied from the master branch.
+- Added preview.png (a screenshot of the game) and this CREDITS.txt.

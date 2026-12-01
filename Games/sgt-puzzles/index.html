@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Simon Tatham's Puzzles</title>
+<style>
+  :root { color-scheme: dark; }
+  body { margin: 0; background: #0d0f12; color: #e8eaed; font: 15px/1.4 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  header { padding: 22px 16px 8px; text-align: center; }
+  h1 { margin: 0; font-size: 26px; color: #a9ff32; }
+  header p { margin: 6px 0 0; color: #9aa0a6; font-size: 13px; }
+  main { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 12px; padding: 16px; max-width: 1200px; margin: 0 auto; }
+  .p { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 12px; border-radius: 12px; background: #171a1f; border: 1px solid #262a31; color: inherit; text-decoration: none; text-align: center; }
+  .p:hover, .p:focus-visible { border-color: #a9ff32; outline: none; }
+  .p img { width: 120px; height: 120px; image-rendering: auto; border-radius: 6px; background: #fff; }
+  .p b { font-size: 16px; }
+  .p span { font-size: 12px; color: #9aa0a6; }
+  footer { text-align: center; color: #6f757c; font-size: 12px; padding: 8px 16px 24px; }
+  footer a { color: #a9ff32; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Simon Tatham's Puzzles</h1>
+  <p>40 logic puzzles. Pick one; every puzzle has a Game menu with new games, sizes, undo and a solver.</p>
+</header>
+<main>
+    <a class="p" href="blackbox.html"><img src="icons/blackbox.png" alt="" width="150" height="150"><b>Black Box</b><span>Find the hidden balls in the box by bouncing laser beams off them.</span></a>
+    <a class="p" href="bridges.html"><img src="icons/bridges.png" alt="" width="150" height="150"><b>Bridges</b><span>Connect all the islands with a network of bridges.</span></a>
+    <a class="p" href="cube.html"><img src="icons/cube.png" alt="" width="150" height="150"><b>Cube</b><span>Pick up all the blue squares by rolling the cube over them.</span></a>
+    <a class="p" href="dominosa.html"><img src="icons/dominosa.png" alt="" width="150" height="150"><b>Dominosa</b><span>Tile the rectangle with a full set of dominoes.</span></a>
+    <a class="p" href="fifteen.html"><img src="icons/fifteen.png" alt="" width="150" height="150"><b>Fifteen</b><span>Slide the tiles around to arrange them into order.</span></a>
+    <a class="p" href="filling.html"><img src="icons/filling.png" alt="" width="150" height="150"><b>Filling</b><span>Mark every square with the area of its containing region.</span></a>
+    <a class="p" href="flip.html"><img src="icons/flip.png" alt="" width="150" height="150"><b>Flip</b><span>Flip groups of squares to light them all up at once.</span></a>
+    <a class="p" href="flood.html"><img src="icons/flood.png" alt="" width="150" height="150"><b>Flood</b><span>Turn the grid the same colour in as few flood fills as possible.</span></a>
+    <a class="p" href="galaxies.html"><img src="icons/galaxies.png" alt="" width="150" height="150"><b>Galaxies</b><span>Divide the grid into rotationally symmetric regions each centred on a dot.</span></a>
+    <a class="p" href="guess.html"><img src="icons/guess.png" alt="" width="150" height="150"><b>Guess</b><span>Guess the hidden combination of colours.</span></a>
+    <a class="p" href="inertia.html"><img src="icons/inertia.png" alt="" width="150" height="150"><b>Inertia</b><span>Collect all the gems without running into any of the mines.</span></a>
+    <a class="p" href="keen.html"><img src="icons/keen.png" alt="" width="150" height="150"><b>Keen</b><span>Complete the latin square in accordance with the arithmetic clues.</span></a>
+    <a class="p" href="lightup.html"><img src="icons/lightup.png" alt="" width="150" height="150"><b>Light Up</b><span>Place bulbs to light up all the squares.</span></a>
+    <a class="p" href="loopy.html"><img src="icons/loopy.png" alt="" width="150" height="150"><b>Loopy</b><span>Draw a single closed loop, given clues about number of adjacent edges.</span></a>
+    <a class="p" href="magnets.html"><img src="icons/magnets.png" alt="" width="150" height="150"><b>Magnets</b><span>Place magnets to satisfy the clues and avoid like poles touching.</span></a>
+    <a class="p" href="map.html"><img src="icons/map.png" alt="" width="150" height="150"><b>Map</b><span>Colour the map so that adjacent regions are never the same colour.</span></a>
+    <a class="p" href="mines.html"><img src="icons/mines.png" alt="" width="150" height="150"><b>Mines</b><span>Find all the mines without treading on any of them.</span></a>
+    <a class="p" href="mosaic.html"><img src="icons/mosaic.png" alt="" width="150" height="150"><b>Mosaic</b><span>Fill in the grid given clues about number of nearby black squares.</span></a>
+    <a class="p" href="net.html"><img src="icons/net.png" alt="" width="150" height="150"><b>Net</b><span>Rotate each tile to reassemble the network.</span></a>
+    <a class="p" href="netslide.html"><img src="icons/netslide.png" alt="" width="150" height="150"><b>Netslide</b><span>Slide a row at a time to reassemble the network.</span></a>
+    <a class="p" href="palisade.html"><img src="icons/palisade.png" alt="" width="150" height="150"><b>Palisade</b><span>Divide the grid into equal-sized areas in accordance with the clues.</span></a>
+    <a class="p" href="pattern.html"><img src="icons/pattern.png" alt="" width="150" height="150"><b>Pattern</b><span>Fill in the pattern in the grid, given only the lengths of runs of black squares.</span></a>
+    <a class="p" href="pearl.html"><img src="icons/pearl.png" alt="" width="150" height="150"><b>Pearl</b><span>Draw a single closed loop, given clues about corner and straight squares.</span></a>
+    <a class="p" href="pegs.html"><img src="icons/pegs.png" alt="" width="150" height="150"><b>Pegs</b><span>Jump pegs over each other to remove all but one.</span></a>
+    <a class="p" href="range.html"><img src="icons/range.png" alt="" width="150" height="150"><b>Range</b><span>Place black squares to limit the visible distance from each numbered cell.</span></a>
+    <a class="p" href="rect.html"><img src="icons/rect.png" alt="" width="150" height="150"><b>Rectangles</b><span>Divide the grid into rectangles with areas equal to the numbers.</span></a>
+    <a class="p" href="samegame.html"><img src="icons/samegame.png" alt="" width="150" height="150"><b>Same Game</b><span>Clear the grid by removing touching groups of the same colour squares.</span></a>
+    <a class="p" href="signpost.html"><img src="icons/signpost.png" alt="" width="150" height="150"><b>Signpost</b><span>Connect the squares into a path following the arrows.</span></a>
+    <a class="p" href="singles.html"><img src="icons/singles.png" alt="" width="150" height="150"><b>Singles</b><span>Black out the right set of duplicate numbers.</span></a>
+    <a class="p" href="sixteen.html"><img src="icons/sixteen.png" alt="" width="150" height="150"><b>Sixteen</b><span>Slide a row at a time to arrange the tiles into order.</span></a>
+    <a class="p" href="slant.html"><img src="icons/slant.png" alt="" width="150" height="150"><b>Slant</b><span>Draw a maze of slanting lines that matches the clues.</span></a>
+    <a class="p" href="solo.html"><img src="icons/solo.png" alt="" width="150" height="150"><b>Solo</b><span>Fill in the grid so that each row, column and square block contains one of every digit.</span></a>
+    <a class="p" href="tents.html"><img src="icons/tents.png" alt="" width="150" height="150"><b>Tents</b><span>Place a tent next to each tree.</span></a>
+    <a class="p" href="towers.html"><img src="icons/towers.png" alt="" width="150" height="150"><b>Towers</b><span>Complete the latin square of towers in accordance with the clues.</span></a>
+    <a class="p" href="tracks.html"><img src="icons/tracks.png" alt="" width="150" height="150"><b>Tracks</b><span>Fill in the railway track according to the clues.</span></a>
+    <a class="p" href="twiddle.html"><img src="icons/twiddle.png" alt="" width="150" height="150"><b>Twiddle</b><span>Rotate the tiles around themselves to arrange them into order.</span></a>
+    <a class="p" href="undead.html"><img src="icons/undead.png" alt="" width="150" height="150"><b>Undead</b><span>Place ghosts, vampires and zombies so that the right numbers of them can be seen in mirrors.</span></a>
+    <a class="p" href="unequal.html"><img src="icons/unequal.png" alt="" width="150" height="150"><b>Unequal</b><span>Complete the latin square in accordance with the &gt; signs.</span></a>
+    <a class="p" href="unruly.html"><img src="icons/unruly.png" alt="" width="150" height="150"><b>Unruly</b><span>Fill in the black and white grid to avoid runs of three.</span></a>
+    <a class="p" href="untangle.html"><img src="icons/untangle.png" alt="" width="150" height="150"><b>Untangle</b><span>Reposition the points so that the lines do not cross.</span></a>
+</main>
+<footer>From <a href="https://www.chiark.greenend.org.uk/~sgtatham/puzzles/" target="_blank" rel="noopener">Simon Tatham's Portable Puzzle Collection</a> (MIT licence, see <a href="LICENCE">LICENCE</a>). Hosted unmodified apart from the links.</footer>
+</body>
+</html>

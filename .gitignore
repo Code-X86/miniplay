@@ -1,9 +1,4 @@
-# OS cruft
+﻿.miniplay-repo
 .DS_Store
 Thumbs.db
 desktop.ini
-*~
-
-# Editor
-*.swp
-.idea/

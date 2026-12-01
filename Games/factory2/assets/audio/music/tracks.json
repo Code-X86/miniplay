@@ -1,0 +1,62 @@
+[
+  {
+    "file": "assets/audio/music/01_van_life.mp3",
+    "title": "Van Life",
+    "mood": "lo-fi hip hop, chill early game",
+    "bpm": 78
+  },
+  {
+    "file": "assets/audio/music/02_night_shift.mp3",
+    "title": "Night Shift",
+    "mood": "chillhop, late-night printing",
+    "bpm": 86
+  },
+  {
+    "file": "assets/audio/music/03_wet_ink.mp3",
+    "title": "Wet Ink",
+    "mood": "noir jazz, smoky and sneaky",
+    "bpm": 112
+  },
+  {
+    "file": "assets/audio/music/04_green_paper.mp3",
+    "title": "Green Paper",
+    "mood": "synthwave, the money is flowing",
+    "bpm": 108
+  },
+  {
+    "file": "assets/audio/music/05_heat_rising.mp3",
+    "title": "Heat Rising",
+    "mood": "dark trap, police heat climbing",
+    "bpm": 140
+  },
+  {
+    "file": "assets/audio/music/06_night_drive.mp3",
+    "title": "Night Drive",
+    "mood": "darkwave, hauling product across town",
+    "bpm": 100
+  },
+  {
+    "file": "assets/audio/music/07_smoke_and_mirrors.mp3",
+    "title": "Smoke & Mirrors",
+    "mood": "slow noir jazz, back-room deals",
+    "bpm": 88
+  },
+  {
+    "file": "assets/audio/music/08_cold_cash.mp3",
+    "title": "Cold Cash",
+    "mood": "chill trap, counting the stacks",
+    "bpm": 130
+  },
+  {
+    "file": "assets/audio/music/09_laundromat.mp3",
+    "title": "Laundromat",
+    "mood": "jazzy lo-fi, washing the money",
+    "bpm": 80
+  },
+  {
+    "file": "assets/audio/music/10_empire.mp3",
+    "title": "Empire",
+    "mood": "synthwave anthem, running the factory",
+    "bpm": 112
+  }
+]

@@ -1,0 +1,10 @@
+Spades Card Classic
+Author: Jeff Cole
+Source: https://github.com/jeffbcole/spades-card-classic
+Version: 6c2e2d9 (downloaded 2026-10-02)
+License: Apache-2.0 (full text in LICENSE.txt)
+
+Modifications for austin-code.com Mini Play:
+- index.html: removed Google Analytics (gtag.js), the Google AdSense ad block, the cookie-consent banner loaded from cdnjs, and the "Play More Card Classics" button that linked to other websites.
+- Left out ads.txt and app-ads.txt.
+- Added preview.png (a screenshot of the game) and this CREDITS.txt.

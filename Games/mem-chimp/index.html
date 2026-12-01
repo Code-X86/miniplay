@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Chimp Test</title>
+<link rel="icon" href="data:,">
+<style>
+  :root { --bg:#0e0e10; --fg:#f4f4f5; --dim:#a1a1aa; --card:#1c1c21; --tile:#26262c; --hit:#f4f4f5; --good:#3ddc84; --bad:#ff4d5e; }
+  * { box-sizing:border-box; margin:0; padding:0; }
+  html,body { height:100%; }
+  body { background:var(--bg); color:var(--fg); font:16px/1.4 system-ui,-apple-system,"Segoe UI",sans-serif; display:flex; align-items:center; justify-content:center; padding:16px; user-select:none; -webkit-tap-highlight-color:transparent; }
+  .screen { display:none; width:100%; max-width:440px; flex-direction:column; align-items:center; gap:18px; text-align:center; }
+  .screen.on { display:flex; }
+  h1 { font-size:40px; letter-spacing:-1px; }
+  .sub { color:var(--dim); }
+  button { font:inherit; font-weight:600; border:0; border-radius:999px; padding:14px 34px; background:var(--fg); color:var(--bg); cursor:pointer; transition:transform .1s; }
+  button:active { transform:scale(.96); }
+  .hud { display:flex; justify-content:space-between; width:100%; font-variant-numeric:tabular-nums; }
+  .hud b { font-size:22px; display:block; }
+  .hud span { color:var(--dim); font-size:12px; }
+  .lives { letter-spacing:4px; font-size:20px; }
+  .grid { display:grid; gap:8px; width:100%; aspect-ratio:1; }
+  .t { background:var(--tile); border-radius:12px; cursor:pointer; transition:background .15s, transform .12s; }
+  .grid.locked .t { cursor:default; }
+  .msg { height:22px; color:var(--dim); }
+  .big { font-size:64px; font-weight:800; font-variant-numeric:tabular-nums; }
+  .back { position:fixed; top:12px; left:16px; color:var(--dim); text-decoration:none; font-size:14px; }
+  .t { display:flex; align-items:center; justify-content:center; font-weight:800; font-size:clamp(16px,6vw,28px); background:transparent; cursor:default; }
+  .t.n { background:var(--tile); box-shadow:inset 0 0 0 2px #3a3a42; cursor:pointer; }
+  .t.hid { color:transparent; background:var(--fg); }
+  .t.gone { visibility:hidden; }
+  .t.miss { background:var(--bad); color:var(--fg); }
+  /* fit-height: keep square boards inside short landscape windows (site iframe) */
+  .screen { max-width:min(440px, max(300px, calc(100vh - 170px))); }
+</style>
+</head>
+<body>
+<section class="screen on" id="sMenu">
+  <h1>Chimp Test</h1>
+  <p class="sub">Numbers appear on the grid. Tap 1 and the rest hide.<br>Tap them all in order. Each level adds a number. Three strikes and you are out.</p>
+  <button id="startBtn">Start</button>
+  <p class="sub" id="best"></p>
+</section>
+
+<section class="screen" id="sGame">
+  <div class="hud">
+    <div><b id="lvl">4</b><span>Numbers</span></div>
+    <div class="lives" id="lives"></div>
+    <div><b id="score">0</b><span>Score</span></div>
+  </div>
+  <div class="grid" id="grid"></div>
+  <div class="msg" id="msg"></div>
+</section>
+
+<section class="screen" id="sEnd">
+  <p class="sub" id="endLbl">You reached level</p>
+  <div class="big" id="endVal"></div>
+  <p class="sub" id="endMsg"></p>
+  <button id="againBtn">Play again</button>
+</section>
+
+<script>
+
+const $ = id => document.getElementById(id);
+let timers = [];
+function show(id) { document.querySelectorAll('.screen').forEach(s => s.classList.toggle('on', s.id === id)); }
+const later = (fn, ms) => timers.push(setTimeout(fn, ms));
+function clearTimers() { timers.forEach(clearTimeout); timers = []; }
+const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+function getBest() { try { return +localStorage.getItem(KEY) || 0; } catch { return 0; } }
+// higher is better unless LOWER_BETTER; returns previous best
+function saveBest(v) { const b = getBest(); try { if (!b || (typeof LOWER_BETTER !== 'undefined' ? v < b : v > b)) localStorage.setItem(KEY, v); } catch {} return b; }
+function showBest() { const b = getBest(); $('best').textContent = b ? 'Best: ' + BEST_FMT(b) : ''; }
+function hearts(n, max) { return '♥'.repeat(n) + '♡'.repeat(max - n); }
+$('startBtn').onclick = () => startGame();
+$('againBtn').onclick = () => startGame();
+addEventListener('keydown', e => {
+  if (e.key !== 'Enter' && e.key !== ' ') return;
+  const on = document.querySelector('.screen.on').id;
+  if (on === 'sMenu' || on === 'sEnd') { e.preventDefault(); startGame(); }
+});
+
+
+const KEY = 'chimp-best', BEST_FMT = b => b + ' numbers', STRIKES = 3, COLS = 5, ROWS = 5;
+let n, strikes, score, next, locked;
+function startGame() { clearTimers(); n = 4; strikes = 0; score = 0; show('sGame'); round(); }
+function round() {
+  locked = false; next = 1;
+  $('lvl').textContent = n; $('score').textContent = score; $('lives').textContent = hearts(STRIKES - strikes, STRIKES);
+  const g = $('grid'); g.innerHTML = ''; g.style.gridTemplateColumns = 'repeat(' + COLS + ', 1fr)';
+  const cells = shuffle([...Array(COLS * ROWS).keys()]).slice(0, n), at = {};
+  cells.forEach((c, k) => at[c] = k + 1);
+  for (let i = 0; i < COLS * ROWS; i++) {
+    const t = document.createElement('div'); t.className = 't';
+    if (at[i]) { t.classList.add('n'); t.textContent = at[i]; t.dataset.v = at[i]; t.addEventListener('pointerdown', () => tap(t)); }
+    g.appendChild(t);
+  }
+  $('msg').textContent = 'Tap 1 to start';
+}
+function tap(t) {
+  if (locked || t.classList.contains('gone')) return;
+  const v = +t.dataset.v;
+  if (v === next) {
+    t.classList.add('gone');
+    if (next === 1) { document.querySelectorAll('.t.n').forEach(x => x.classList.add('hid')); $('msg').textContent = 'Keep going'; }
+    next++; score++;  $('score').textContent = score;
+    if (next > n) { locked = true; $('msg').textContent = 'Nice!'; n++; later(round, 700); }
+  } else {
+    locked = true; strikes++; t.classList.add('miss');
+    document.querySelectorAll('.t.n').forEach(x => x.classList.remove('hid'));
+    $('lives').textContent = hearts(STRIKES - strikes, STRIKES);
+    $('msg').textContent = strikes < STRIKES ? 'Strike ' + strikes + ' — same level again' : 'Out of strikes';
+    later(strikes < STRIKES ? round : endGame, 1500);
+  }
+}
+function endGame() {
+  clearTimers(); const got = n - 1;
+  $('endLbl').textContent = 'Numbers remembered'; $('endVal').textContent = got;
+  const best = saveBest(got);
+  $('endMsg').textContent = (got > best ? 'New best! ' : 'Best: ' + best + '. ') + 'Score ' + score;
+  show('sEnd'); showBest();
+}
+showBest();
+</script>
+</body>
+</html>

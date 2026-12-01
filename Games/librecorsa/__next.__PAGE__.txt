@@ -1,0 +1,22 @@
+2:"$Sreact.fragment"
+3:"/Games/librecorsa/_next/static/chunks/0umf92h1sb77c.js"
+4:"/Games/librecorsa/_next/static/chunks/1rd3qqur4upe_.js"
+5:"/Games/librecorsa/_next/static/chunks/3zwd9htwgi9yz.js"
+6:I[42188,["$3","$4","$5"],"TrackGate"]
+7:I[97367,["$3"],"OutletBoundary"]
+8:"$Sreact.suspense"
+c:"ViewportBoundary"
+d:I[97367,["$3"],"$c"]
+e:"MetadataBoundary"
+f:I[97367,["$3"],"$e"]
+10:I[27201,["$3"],"IconMark"]
+b:X
+1:[["children",{"s":"__PAGE__","h":128,"d":{"r":["$","$2","c",{"children":[["$","main",null,{"className":"h-screen w-screen overflow-hidden bg-[#07070c]","children":["$","$L6",null,{}]}],[["$","script","script-0",{"src":"/Games/librecorsa/_next/static/chunks/1rd3qqur4upe_.js","async":true}],["$","script","script-1",{"src":"/Games/librecorsa/_next/static/chunks/3zwd9htwgi9yz.js","async":true}]],["$","$L7",null,{"children":["$","$8",null,{"name":"Next.MetadataOutlet","children":"$@9"}]}]]}],"p":"$@a","v":null,"s":"$b"}}]]
+0:{"t":{"t":{"s":"","h":20,"c":"$Q1"},"h":{"r":["$","$2","h",{"children":[null,["$","$Ld",null,{"children":[["$","meta","0",{"charSet":"utf-8"}],["$","meta","1",{"name":"viewport","content":"width=device-width, initial-scale=1"}]]}],["$","$Lf",null,{"children":[["$","div",null,{"hidden":true,"children":["$","$8",null,{"name":"Next.Metadata","children":[["$","title","0",{"children":"LibreCorsa — Open-Source 500Hz Motorsport Simulator"}],["$","meta","1",{"name":"description","content":"Open-source multi-class racing simulator with 500 Hz 6-DOF vehicle dynamics, active aero, GT3 & Formula cars, and WebRTC P2P multiplayer."}],["$","meta","2",{"name":"application-name","content":"LibreCorsa"}],["$","link","3",{"rel":"icon","href":"/Games/librecorsa/branding/librecorsa-mark.svg","type":"image/svg+xml"}],["$","link","4",{"rel":"icon","href":"/Games/librecorsa/favicon.ico","sizes":"16x16 32x32 48x48"}],["$","$L10","5",{}]]}]}],null]}],["$","meta",null,{"name":"next-size-adjust","content":""}]]}],"p":"$@11","v":null,"s":"$b"}},"a":"$@12","u":"$@13","b":"qP129gye86Q0cmfM-wRFN"}
+9:null
+13:true
+b:300
+b:C
+12:0
+11:"$undefined"
+a:"$undefined"

@@ -1,0 +1,10 @@
+404 Rally
+Author: Viljami Peltola
+Source: https://github.com/viljami/404race-js13k
+Version: 4469ce9 (downloaded 2026-10-02)
+License: MIT (full text in LICENSE.txt)
+
+Modifications for austin-code.com Mini Play:
+- Runs the unminified source from src/ (the repository's gulp build only concatenates and minifies it); LICENSE copied from the repository root.
+- index.html: removed the Web Monetization <meta> tag.
+- Added preview.png (a screenshot of the game) and this CREDITS.txt.

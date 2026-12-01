@@ -1,179 +1,123 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-theme="dark">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>austin-code.com</title>
-  <meta name="description" content="Mini Play — a static browser game hub. Shortlink — a static URL codec. Firmware — builds for my own hardware.">
-  <script>
-    // The hub used to live at the root, so deep links look like austin-code.com/#tetris.
-    // Forward them rather than dropping people on a launcher that ignores the hash.
-    if (location.hash.length > 1) location.replace('miniplay/' + location.hash);
-  </script>
-  <style>
-    :root {
-      color-scheme: dark;
-      --bg: #050a13;
-      --panel: #0a111e;
-      --panel-2: #101827;
-      --line: #283447;
-      --text: #f4f7fb;
-      --muted: #91a0b6;
-      --green: #a9ff32;
-      --amber: #ffad0a;
-      --body-glow: rgba(18, 45, 77, .22);
-    }
-
-    @media (prefers-color-scheme: light) {
-      :root {
-        color-scheme: light;
-        --bg: #eef2f8;
-        --panel: #ffffff;
-        --panel-2: #f5f8fd;
-        --line: #d2dbea;
-        --text: #0c1420;
-        --muted: #55647a;
-        --green: #3f8a00;
-        --amber: #a76400;
-        --body-glow: rgba(120, 170, 255, .28);
-      }
-    }
-
-    * { box-sizing: border-box; }
-
-    body {
-      margin: 0;
-      min-height: 100vh;
-      display: grid;
-      place-items: center;
-      padding: 32px 22px;
-      background:
-        radial-gradient(1100px 620px at 50% -12%, var(--body-glow), transparent 70%),
-        var(--bg);
-      color: var(--text);
-      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-      line-height: 1.55;
-      -webkit-font-smoothing: antialiased;
-    }
-
-    .wrap { width: min(880px, 100%); }
-
-    .brand {
-      font-size: clamp(38px, 7vw, 64px);
-      font-weight: 900;
-      letter-spacing: -.05em;
-      line-height: 1;
-      margin: 0 0 10px;
-    }
-
-    .brand span { color: var(--green); }
-
-    .lede {
-      margin: 0 0 34px;
-      color: var(--muted);
-      max-width: 52ch;
-    }
-
-    .cards {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 16px;
-    }
-
-    .card {
-      --card-accent: var(--green);
-      display: block;
-      padding: 26px 24px 24px;
-      border: 1px solid var(--line);
-      border-radius: 18px;
-      background: linear-gradient(160deg, var(--panel-2), var(--panel));
-      color: inherit;
-      text-decoration: none;
-      position: relative;
-      overflow: hidden;
-      transition: transform .16s ease, border-color .16s ease;
-    }
-
-    .card::before {
-      content: "";
-      position: absolute;
-      inset: 0 0 auto;
-      height: 3px;
-      background: var(--card-accent);
-      opacity: .85;
-    }
-
-    .card:hover,
-    .card:focus-visible {
-      transform: translateY(-3px);
-      border-color: var(--card-accent);
-      outline: none;
-    }
-
-    .card[data-target="shortlink"] { --card-accent: var(--amber); }
-
-    .card[data-target="firmware"] { --card-accent: #5fb2ff; }
-
-    .card h2 {
-      margin: 0 0 6px;
-      font-size: 24px;
-      font-weight: 800;
-      letter-spacing: -.02em;
-    }
-
-    .card p {
-      margin: 0 0 18px;
-      color: var(--muted);
-      font-size: 15px;
-    }
-
-    .path {
-      display: inline-block;
-      padding: 4px 9px;
-      border: 1px solid var(--line);
-      border-radius: 999px;
-      background: var(--bg);
-      color: var(--card-accent);
-      font: 600 12.5px/1.4 ui-monospace, SFMono-Regular, Consolas, monospace;
-    }
-
-    footer {
-      margin-top: 30px;
-      color: var(--muted);
-      font-size: 13px;
-    }
-
-    @media (max-width: 880px) {
-      .cards { grid-template-columns: 1fr; }
-    }
-  </style>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mini Play</title>
+<meta name="description" content="A collection of browser games with no account and no install. Pick one and play.">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#07090c">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="styles.css">
 </head>
 <body>
-  <main class="wrap">
-    <h1 class="brand">austin<span>-code</span></h1>
-    <p class="lede">Three static projects, no build step and no server between you and them.</p>
+<a class="skip" href="#main">Skip to games</a>
 
-    <div class="cards">
-      <a class="card" data-target="miniplay" href="miniplay/">
-        <h2>Mini Play</h2>
-        <p>A browser game hub — 43 games and 3 apps, all self-contained.</p>
-        <span class="path">/miniplay</span>
-      </a>
+<header class="site-header">
+  <div class="wrap header-inner">
+    <a class="brand" href="./" aria-label="Mini Play home">
+      <span class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 4.5v15l13-7.5-13-7.5Z"/></svg>
+      </span>
+      <span class="brand-name">Mini<span>Play</span></span>
+    </a>
 
-      <a class="card" data-target="shortlink" href="s/">
-        <h2>Shortlink</h2>
-        <p>A URL codec that packs a link into the address itself. No database.</p>
-        <span class="path">/s/#&lt;code&gt;</span>
-      </a>
+    <nav class="site-nav" aria-label="Sections">
+      <a href="./" aria-current="page">Games</a>
+      <a href="credits.html">Credits</a>
+    </nav>
 
-      <a class="card" data-target="firmware" href="firmware/">
-        <h2>Firmware</h2>
-        <p>Builds for my own hardware, listed per device.</p>
-        <span class="path">/firmware</span>
-      </a>
+    <button class="theme-toggle" id="themeToggle" type="button" aria-label="Switch to light theme" aria-pressed="false">
+      <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
+        <circle cx="12" cy="12" r="4.2"/>
+        <path d="M12 2.5v2.2M12 19.3v2.2M4.6 4.6l1.6 1.6M17.8 17.8l1.6 1.6M2.5 12h2.2M19.3 12h2.2M4.6 19.4l1.6-1.6M17.8 6.2l1.6-1.6"/>
+      </svg>
+      <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M20.4 14.1A8.5 8.5 0 0 1 9.9 3.6a8.6 8.6 0 1 0 10.5 10.5Z"/>
+      </svg>
+    </button>
+  </div>
+</header>
+
+<main id="main">
+  <section class="hero wrap" aria-labelledby="heroTitle">
+    <div class="hero-copy">
+      <p class="kicker">Browser games</p>
+      <h1 id="heroTitle">Pick a game.<br><span>Start playing.</span></h1>
+      <p class="lede">A hand-picked shelf of arcade, puzzle, card and platform games. Everything runs in the browser, with no installs and no account.</p>
+    </div>
+    <div class="hero-art" aria-hidden="true">
+      <span style="--x:12%;--y:22%;--d:0s"></span>
+      <span style="--x:72%;--y:14%;--d:.8s"></span>
+      <span style="--x:44%;--y:62%;--d:1.6s"></span>
+      <span style="--x:86%;--y:72%;--d:2.4s"></span>
+      <span style="--x:22%;--y:84%;--d:3.2s"></span>
+    </div>
+  </section>
+
+  <section class="library wrap" aria-labelledby="libraryTitle">
+    <div class="library-head">
+      <h2 id="libraryTitle">Games</h2>
+      <p class="count" id="count" aria-live="polite"></p>
     </div>
 
-    <footer>Everything here runs client-side. Nothing phones home.</footer>
-  </main>
+    <div class="toolbar">
+      <label class="search">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+          <circle cx="10.8" cy="10.8" r="6.3"/><path d="m15.4 15.4 4 4"/>
+        </svg>
+        <input id="search" type="search" placeholder="Search games" autocomplete="off" spellcheck="false" aria-label="Search games">
+        <kbd>/</kbd>
+      </label>
+      <div class="views" role="group" aria-label="Show">
+        <button class="chip is-active" id="viewAll" type="button" data-view="all" aria-pressed="true">All games</button>
+        <button class="chip" id="viewFavorites" type="button" data-view="favorites" aria-pressed="false">Favorites</button>
+      </div>
+    </div>
+
+    <div class="categories" id="categories" role="group" aria-label="Filter by category"></div>
+
+    <div class="grid" id="grid"></div>
+    <p class="empty" id="empty" hidden></p>
+  </section>
+</main>
+
+<footer class="site-footer">
+  <div class="wrap footer-inner">
+    <p>Mini Play <span class="dot">·</span> games by their authors, listed in <a href="credits.html">credits</a>.</p>
+    <p class="footer-note">No accounts. No downloads. Just games.</p>
+  </div>
+</footer>
+
+<div class="player" id="player" hidden role="dialog" aria-modal="true" aria-labelledby="playerTitle">
+  <div class="player-bar">
+    <h2 class="player-title" id="playerTitle">Game</h2>
+    <div class="player-actions">
+      <button class="tool" id="reloadButton" type="button">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 1 0 1 4m-1-4V5m0 6h-6"/></svg>
+        <span>Reload</span>
+      </button>
+      <button class="tool" id="newTabButton" type="button">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9"/><path d="M18 14v4a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4"/></svg>
+        <span>New tab</span>
+      </button>
+      <button class="tool" id="fullButton" type="button">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3H3v5M16 3h5v5M21 16v5h-5M3 16v5h5"/></svg>
+        <span>Full screen</span>
+      </button>
+      <button class="tool close" id="closeButton" type="button">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>
+        <span>Close</span>
+      </button>
+    </div>
+  </div>
+  <div class="stage" id="stage">
+    <div class="stage-loading" id="stageLoading" aria-hidden="true"><span></span></div>
+  </div>
+</div>
+
+<script src="config.js"></script>
+<script src="games.js"></script>
+<script src="app.js"></script>
 </body>
 </html>
