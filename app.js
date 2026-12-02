@@ -66,8 +66,9 @@
   }
 
   function urlFor(game) {
-    if (game.type === 'app') return (game.heavy ? heavyBase : '') + 'Apps/' + game.dir + '/' + game.entry;
-    return (game.heavy ? heavyBase : '') + 'Games/' + game.dir + '/' + game.entry;
+    var base = (game.heavy ? heavyBase : '') + (game.type === 'app' ? 'Apps/' : 'Games/') + game.dir + '/' + game.entry;
+    if (game.cacheBust) base += (base.indexOf('?') === -1 ? '?' : '&') + game.cacheBust;
+    return base;
   }
 
   function previewFor(game) {

@@ -1,0 +1,7 @@
+﻿Blackjack
+
+The interface, betting, animations, split and double handling, sound and keyboard
+controls were rewritten for Mini Play. Card artwork comes from the original
+game bundle that shipped with the launcher.
+
+No external assets, fonts or network requests are used.

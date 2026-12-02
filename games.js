@@ -12,7 +12,8 @@ window.MINIPLAY_GAMES = [
     "entry": "index.html",
     "accent": "#edc22e",
     "preview": "Games/2048/2048-preview.png",
-    "heavy": false
+    "heavy": false,
+    "cacheBust": null
   },
   {
     "id": "404-rally",
@@ -27,7 +28,8 @@ window.MINIPLAY_GAMES = [
     "entry": "index.html",
     "accent": "#f0a020",
     "preview": "Games/404-rally/preview.png",
-    "heavy": false
+    "heavy": false,
+    "cacheBust": null
   },
   {
     "id": "a-dark-room",
@@ -42,7 +44,8 @@ window.MINIPLAY_GAMES = [
     "entry": "index.html",
     "accent": "#c9b28a",
     "preview": "Games/a-dark-room/preview.png",
-    "heavy": true
+    "heavy": true,
+    "cacheBust": null
   },
   {
     "id": "achievement-unlocked",
@@ -57,7 +60,8 @@ window.MINIPLAY_GAMES = [
     "entry": "index.html",
     "accent": "#6ee62e",
     "preview": "Games/achievement-unlocked/preview.png",
-    "heavy": false
+    "heavy": false,
+    "cacheBust": null
   },
   {
     "id": "achievement-unlocked-2",
@@ -72,7 +76,8 @@ window.MINIPLAY_GAMES = [
     "entry": "index.html",
     "accent": "#3fb8e0",
     "preview": "Games/achievement-unlocked-2/preview.png",
-    "heavy": false
+    "heavy": false,
+    "cacheBust": null
   },
   {
     "id": "asteroids",
@@ -87,7 +92,8 @@ window.MINIPLAY_GAMES = [
     "entry": "index.html",
     "accent": "#cbd5e1",
     "preview": "Games/asteroids/asteroids-preview.png",
-    "heavy": false
+    "heavy": false,
+    "cacheBust": null
   },
   {
     "id": "astray",
@@ -101,7 +107,8 @@ window.MINIPLAY_GAMES = [
     "entry": "index.html",
     "accent": "#7c5cff",
     "preview": null,
-    "heavy": false
+    "heavy": false,
+    "cacheBust": null
   },
   {
     "id": "baldis-basics",
@@ -116,7 +123,8 @@ window.MINIPLAY_GAMES = [
     "entry": "index.html",
     "accent": "#9ef01a",
     "preview": "Games/baldis-basics/baldis-basics.png",
-    "heavy": true
+    "heavy": true,
+    "cacheBust": null
   },
   {
     "id": "bejeweled",
@@ -130,7 +138,8 @@ window.MINIPLAY_GAMES = [
     "entry": "index.html",
     "accent": "#b07cff",
     "preview": "Games/bejeweled/preview.png",
-    "heavy": false
+    "heavy": false,
+    "cacheBust": null
   },
   {
     "id": "blackjack",
@@ -144,8 +153,9 @@ window.MINIPLAY_GAMES = [
     "dir": "blackjack",
     "entry": "index.html",
     "accent": "#42d9ff",
-    "preview": "Games/blackjack/thumb.png",
-    "heavy": false
+    "preview": "Games/blackjack/preview.png",
+    "heavy": false,
+    "cacheBust": "v=20261202b"
   },
   {
     "id": "blockcraft",
@@ -159,7 +169,8 @@ window.MINIPLAY_GAMES = [
     "entry": "index.html",
     "accent": "#76b852",
     "preview": "Games/mc/preview.png",
-    "heavy": false
+    "heavy": false,
+    "cacheBust": null
   },
   {
     "id": "bombergirl",
@@ -174,7 +185,8 @@ window.MINIPLAY_GAMES = [
     "entry": "index.html",
     "accent": "#ff8a3d",
     "preview": "Games/bombergirl/preview.png",
-    "heavy": false
+    "heavy": false,
+    "cacheBust": null
   },
   {
     "id": "boxel-rebound",
@@ -189,7 +201,8 @@ window.MINIPLAY_GAMES = [
     "entry": "Newer/index.html",
     "accent": "#de5ced",
     "preview": "Games/boxel-rebound/Newer/img/banner.png",
-    "heavy": true
+    "heavy": true,
+    "cacheBust": null
   },
   {
     "id": "breakout",
@@ -203,7 +216,8 @@ window.MINIPLAY_GAMES = [
     "entry": "index.html",
     "accent": "#ff3bbd",
     "preview": null,
-    "heavy": false
+    "heavy": false,
+    "cacheBust": null
   },
   {
     "id": "chess",
@@ -218,7 +232,8 @@ window.MINIPLAY_GAMES = [
     "entry": "index.html",
     "accent": "#c8a165",
     "preview": "Games/chess/chess-preview.png",
-    "heavy": false
+    "heavy": false,
+    "cacheBust": null
   },
   {
     "id": "mem-chimp",
@@ -232,7 +247,8 @@ window.MINIPLAY_GAMES = [
     "entry": "index.html",
     "accent": "#ff8a5b",
     "preview": "Games/mem-chimp/preview.png",
-    "heavy": false
+    "heavy": false,
+    "cacheBust": null
   },
   {
     "id": "chrome-dino",
@@ -246,7 +262,8 @@ window.MINIPLAY_GAMES = [
     "entry": "index.html",
     "accent": "#a3a3a3",
     "preview": "Games/chrome-dino/images/default_100_percent/100-error-offline.png",
-    "heavy": false
+    "heavy": false,
+    "cacheBust": null
   },
   {
     "id": "color-recall",
@@ -260,7 +277,8 @@ window.MINIPLAY_GAMES = [
     "entry": "index.html",
     "accent": "#42a5d8",
     "preview": "Games/colorrecall/preview.png",
-    "heavy": false
+    "heavy": false,
+    "cacheBust": null
   },
   {
     "id": "connect-four",
@@ -275,7 +293,8 @@ window.MINIPLAY_GAMES = [
     "entry": "index.html",
     "accent": "#facc15",
     "preview": null,
-    "heavy": false
+    "heavy": false,
+    "cacheBust": null
   },
   {
     "id": "cookie-clicker",
@@ -290,7 +309,8 @@ window.MINIPLAY_GAMES = [
     "entry": "index.html",
     "accent": "#d97706",
     "preview": "Games/cookie-clicker/img/perfectCookie.png",
-    "heavy": true
+    "heavy": true,
+    "cacheBust": null
   },
   {
     "id": "counterfeit-tycoon",
@@ -305,7 +325,8 @@ window.MINIPLAY_GAMES = [
     "entry": "index.html",
     "accent": "#3fbf5f",
     "preview": "Games/factory/assets/ui/splash.png",
-    "heavy": true
+    "heavy": true,
+    "cacheBust": null
   },
   {
     "id": "counterfeit-tycoon-2",
@@ -320,7 +341,8 @@ window.MINIPLAY_GAMES = [
     "entry": "index.html",
     "accent": "#e0b030",
     "preview": "Games/factory2/assets/ui/splash.png",
-    "heavy": false
+    "heavy": false,
+    "cacheBust": null
   },
   {
     "id": "crossy-road",
@@ -335,7 +357,8 @@ window.MINIPLAY_GAMES = [
     "entry": "index.html",
     "accent": "#84cc16",
     "preview": null,
-    "heavy": false
+    "heavy": false,
+    "cacheBust": null
   },
   {
     "id": "cursed-clash",
@@ -350,7 +373,8 @@ window.MINIPLAY_GAMES = [
     "entry": "index.html",
     "accent": "#ff3a4a",
     "preview": "Games/combat1/preview.png",
-    "heavy": false
+    "heavy": false,
+    "cacheBust": null
   },
   {
     "id": "doom",
@@ -365,7 +389,8 @@ window.MINIPLAY_GAMES = [
     "entry": "index.html",
     "accent": "#ff623d",
     "preview": "Games/doom/doom-preview.png",
-    "heavy": false
+    "heavy": false,
+    "cacheBust": null
   },
   {
     "id": "fancy-pants-2",
@@ -380,7 +405,8 @@ window.MINIPLAY_GAMES = [
     "entry": "index.html",
     "accent": "#ff9d2e",
     "preview": "Games/fancy-pants-2/preview.png",
-    "heavy": false
+    "heavy": false,
+    "cacheBust": null
   },
   {
     "id": "fireboy-watergirl",
@@ -395,7 +421,8 @@ window.MINIPLAY_GAMES = [
     "entry": "index.html",
     "accent": "#ff7a1a",
     "preview": "Games/fireboy-watergirl/preview.png",
-    "heavy": false
+    "heavy": false,
+    "cacheBust": null
   },
   {
     "id": "flappy-bird",
@@ -409,7 +436,8 @@ window.MINIPLAY_GAMES = [
     "entry": "index.html",
     "accent": "#facc15",
     "preview": "Games/flappy-bird/assets/thumb.png",
-    "heavy": false
+    "heavy": false,
+    "cacheBust": null
   },
   {
     "id": "freecell",
@@ -424,7 +452,8 @@ window.MINIPLAY_GAMES = [
     "entry": "index.html",
     "accent": "#42d9ff",
     "preview": "Games/freecell/preview.png",
-    "heavy": false
+    "heavy": false,
+    "cacheBust": null
   },
   {
     "id": "go",
@@ -439,7 +468,8 @@ window.MINIPLAY_GAMES = [
     "entry": "index.html",
     "accent": "#c8a165",
     "preview": "Games/go/preview.png",
-    "heavy": false
+    "heavy": false,
+    "cacheBust": null
   },
   {
     "id": "gomoku",
@@ -454,7 +484,8 @@ window.MINIPLAY_GAMES = [
     "entry": "index.html",
     "accent": "#d9b26f",
     "preview": "Games/gomoku/preview.png",
-    "heavy": false
+    "heavy": false,
+    "cacheBust": null
   },
   {
     "id": "grid-recall",
@@ -468,7 +499,8 @@ window.MINIPLAY_GAMES = [
     "entry": "index.html",
     "accent": "#e4e4e7",
     "preview": "Games/gridrecall/preview.png",
-    "heavy": false
+    "heavy": false,
+    "cacheBust": null
   },
   {
     "id": "hearts",
@@ -482,7 +514,8 @@ window.MINIPLAY_GAMES = [
     "entry": "index.html",
     "accent": "#e0403a",
     "preview": "Games/hearts/preview.png",
-    "heavy": false
+    "heavy": false,
+    "cacheBust": null
   },
   {
     "id": "hexgl",
@@ -497,7 +530,8 @@ window.MINIPLAY_GAMES = [
     "entry": "index.html",
     "accent": "#ff6b1a",
     "preview": "Games/hexgl/hexgl-preview.png",
-    "heavy": false
+    "heavy": false,
+    "cacheBust": null
   },
   {
     "id": "hextris",
@@ -512,7 +546,8 @@ window.MINIPLAY_GAMES = [
     "entry": "index.html",
     "accent": "#4fc3f7",
     "preview": "Games/hextris/hextris-preview.png",
-    "heavy": false
+    "heavy": false,
+    "cacheBust": null
   },
   {
     "id": "hole-io",
@@ -527,7 +562,8 @@ window.MINIPLAY_GAMES = [
     "entry": "index.html",
     "accent": "#a855f7",
     "preview": null,
-    "heavy": true
+    "heavy": true,
+    "cacheBust": null
   },
   {
     "id": "librecorsa",
@@ -541,7 +577,8 @@ window.MINIPLAY_GAMES = [
     "entry": "index.html",
     "accent": "#d8262e",
     "preview": "Games/librecorsa/preview.png",
-    "heavy": false
+    "heavy": false,
+    "cacheBust": null
   },
   {
     "id": "mahjong-solitaire",
@@ -556,7 +593,8 @@ window.MINIPLAY_GAMES = [
     "entry": "index.html",
     "accent": "#e2a45f",
     "preview": "Games/mahjong-solitaire/preview.png",
-    "heavy": false
+    "heavy": false,
+    "cacheBust": null
   },
   {
     "id": "minecraft",
@@ -571,7 +609,8 @@ window.MINIPLAY_GAMES = [
     "entry": "Eaglercraft_IR_TuffClient_1.12.2.html",
     "accent": "#65c95f",
     "preview": null,
-    "heavy": true
+    "heavy": true,
+    "cacheBust": null
   },
   {
     "id": "minesweeper",
@@ -586,7 +625,8 @@ window.MINIPLAY_GAMES = [
     "entry": "index.html",
     "accent": "#f97316",
     "preview": "Games/minesweeper/minesweeper-preview.png",
-    "heavy": false
+    "heavy": false,
+    "cacheBust": null
   },
   {
     "id": "missile-command",
@@ -601,7 +641,8 @@ window.MINIPLAY_GAMES = [
     "entry": "index.html",
     "accent": "#ff5a5a",
     "preview": "Games/missile-command/preview.png",
-    "heavy": false
+    "heavy": false,
+    "cacheBust": null
   },
   {
     "id": "mp3-player",
@@ -615,7 +656,8 @@ window.MINIPLAY_GAMES = [
     "entry": "index.html",
     "accent": "#9b7cff",
     "preview": null,
-    "heavy": false
+    "heavy": false,
+    "cacheBust": null
   },
   {
     "id": "nazi-zombies",
@@ -629,7 +671,8 @@ window.MINIPLAY_GAMES = [
     "entry": "index.html",
     "accent": "#d0342c",
     "preview": "Games/nzp/preview.png",
-    "heavy": true
+    "heavy": true,
+    "cacheBust": null
   },
   {
     "id": "nonogram",
@@ -643,7 +686,8 @@ window.MINIPLAY_GAMES = [
     "entry": "index.html",
     "accent": "#6ee7b7",
     "preview": "Games/nonogram/preview.png",
-    "heavy": false
+    "heavy": false,
+    "cacheBust": null
   },
   {
     "id": "mem-numbers",
@@ -657,7 +701,8 @@ window.MINIPLAY_GAMES = [
     "entry": "index.html",
     "accent": "#ffc857",
     "preview": "Games/mem-numbers/preview.png",
-    "heavy": false
+    "heavy": false,
+    "cacheBust": null
   },
   {
     "id": "onoff",
@@ -672,7 +717,8 @@ window.MINIPLAY_GAMES = [
     "entry": "index.html",
     "accent": "#bdbdbd",
     "preview": "Games/onoff/preview.png",
-    "heavy": false
+    "heavy": false,
+    "cacheBust": null
   },
   {
     "id": "othello",
@@ -687,7 +733,8 @@ window.MINIPLAY_GAMES = [
     "entry": "index.html",
     "accent": "#3ddc84",
     "preview": "Games/othello/preview.png",
-    "heavy": false
+    "heavy": false,
+    "cacheBust": null
   },
   {
     "id": "outrun-racer",
@@ -702,7 +749,8 @@ window.MINIPLAY_GAMES = [
     "entry": "v4.final.html",
     "accent": "#22c55e",
     "preview": "Games/racer/racer-preview.png",
-    "heavy": false
+    "heavy": false,
+    "cacheBust": null
   },
   {
     "id": "pacman",
@@ -716,7 +764,8 @@ window.MINIPLAY_GAMES = [
     "entry": "index.html",
     "accent": "#ffe84a",
     "preview": null,
-    "heavy": true
+    "heavy": true,
+    "cacheBust": null
   },
   {
     "id": "pacman-3d",
@@ -731,7 +780,8 @@ window.MINIPLAY_GAMES = [
     "entry": "index.html",
     "accent": "#00d9ff",
     "preview": "Games/pacman/pacman-preview.png",
-    "heavy": false
+    "heavy": false,
+    "cacheBust": null
   },
   {
     "id": "paint",
@@ -745,7 +795,8 @@ window.MINIPLAY_GAMES = [
     "entry": "index.html",
     "accent": "#38bdf8",
     "preview": "Apps/paint/paint-preview.png",
-    "heavy": false
+    "heavy": false,
+    "cacheBust": null
   },
   {
     "id": "mem-pairs",
@@ -759,7 +810,8 @@ window.MINIPLAY_GAMES = [
     "entry": "index.html",
     "accent": "#c77dff",
     "preview": "Games/mem-pairs/preview.png",
-    "heavy": false
+    "heavy": false,
+    "cacheBust": null
   },
   {
     "id": "paper-io",
@@ -774,7 +826,8 @@ window.MINIPLAY_GAMES = [
     "entry": "index.html",
     "accent": "#38bdf8",
     "preview": "Games/paperio2/images/logo.png",
-    "heavy": false
+    "heavy": false,
+    "cacheBust": null
   },
   {
     "id": "particle-clicker",
@@ -788,7 +841,8 @@ window.MINIPLAY_GAMES = [
     "entry": "index.html",
     "accent": "#ff5a3c",
     "preview": "Games/particle-clicker/preview.png",
-    "heavy": false
+    "heavy": false,
+    "cacheBust": null
   },
   {
     "id": "periodic-speller",
@@ -802,7 +856,8 @@ window.MINIPLAY_GAMES = [
     "entry": "index.html",
     "accent": "#34d399",
     "preview": "Apps/periodic-speller/periodic-speller-preview.png",
-    "heavy": false
+    "heavy": false,
+    "cacheBust": null
   },
   {
     "id": "plants-vs-zombies",
@@ -817,7 +872,8 @@ window.MINIPLAY_GAMES = [
     "entry": "index.html",
     "accent": "#65c95f",
     "preview": "Games/plantsvszombies/feature-image.png",
-    "heavy": true
+    "heavy": true,
+    "cacheBust": null
   },
   {
     "id": "plinko",
@@ -831,7 +887,8 @@ window.MINIPLAY_GAMES = [
     "entry": "index.html",
     "accent": "#c9a227",
     "preview": "Games/plinko/plinko-preview.png",
-    "heavy": false
+    "heavy": false,
+    "cacheBust": null
   },
   {
     "id": "poker",
@@ -846,7 +903,8 @@ window.MINIPLAY_GAMES = [
     "entry": "poker.html",
     "accent": "#ff4f7b",
     "preview": "Games/poker/static/images/logo.png",
-    "heavy": true
+    "heavy": true,
+    "cacheBust": null
   },
   {
     "id": "pong",
@@ -860,7 +918,8 @@ window.MINIPLAY_GAMES = [
     "entry": "index.html",
     "accent": "#30d8ff",
     "preview": null,
-    "heavy": false
+    "heavy": false,
+    "cacheBust": null
   },
   {
     "id": "pyramid-solitaire",
@@ -874,7 +933,8 @@ window.MINIPLAY_GAMES = [
     "entry": "index.html",
     "accent": "#e0403a",
     "preview": "Games/pyramid-solitaire/preview.png",
-    "heavy": false
+    "heavy": false,
+    "cacheBust": null
   },
   {
     "id": "q1k3",
@@ -888,7 +948,8 @@ window.MINIPLAY_GAMES = [
     "entry": "index.html",
     "accent": "#c0603a",
     "preview": "Games/q1k3/preview.png",
-    "heavy": false
+    "heavy": false,
+    "cacheBust": null
   },
   {
     "id": "radius-raid",
@@ -903,7 +964,8 @@ window.MINIPLAY_GAMES = [
     "entry": "index.html",
     "accent": "#8a9bff",
     "preview": "Games/radius-raid/preview.png",
-    "heavy": false
+    "heavy": false,
+    "cacheBust": null
   },
   {
     "id": "run",
@@ -918,7 +980,8 @@ window.MINIPLAY_GAMES = [
     "entry": "index.html",
     "accent": "#5b8cff",
     "preview": "Games/run/preview.png",
-    "heavy": false
+    "heavy": false,
+    "cacheBust": null
   },
   {
     "id": "run-2",
@@ -933,7 +996,8 @@ window.MINIPLAY_GAMES = [
     "entry": "index.html",
     "accent": "#35e0d0",
     "preview": "Games/run2/preview.png",
-    "heavy": false
+    "heavy": false,
+    "cacheBust": null
   },
   {
     "id": "mem-sequence",
@@ -947,7 +1011,8 @@ window.MINIPLAY_GAMES = [
     "entry": "index.html",
     "accent": "#7c9cff",
     "preview": "Games/mem-sequence/preview.png",
-    "heavy": false
+    "heavy": false,
+    "cacheBust": null
   },
   {
     "id": "shardwalk",
@@ -962,7 +1027,8 @@ window.MINIPLAY_GAMES = [
     "entry": "index.html",
     "accent": "#4ee6d3",
     "preview": "Games/shardwalk/preview.png",
-    "heavy": false
+    "heavy": false,
+    "cacheBust": null
   },
   {
     "id": "sgt-puzzles",
@@ -977,7 +1043,8 @@ window.MINIPLAY_GAMES = [
     "entry": "index.html",
     "accent": "#a9ff32",
     "preview": "Games/sgt-puzzles/preview.png",
-    "heavy": false
+    "heavy": false,
+    "cacheBust": null
   },
   {
     "id": "skifree",
@@ -992,7 +1059,8 @@ window.MINIPLAY_GAMES = [
     "entry": "index.html",
     "accent": "#7cc7ff",
     "preview": "Games/skifree/preview.png",
-    "heavy": false
+    "heavy": false,
+    "cacheBust": null
   },
   {
     "id": "slope",
@@ -1007,7 +1075,8 @@ window.MINIPLAY_GAMES = [
     "entry": "tee/index.html",
     "accent": "#8bd450",
     "preview": null,
-    "heavy": false
+    "heavy": false,
+    "cacheBust": null
   },
   {
     "id": "snake",
@@ -1021,7 +1090,8 @@ window.MINIPLAY_GAMES = [
     "entry": "index.html",
     "accent": "#9cff2e",
     "preview": null,
-    "heavy": false
+    "heavy": false,
+    "cacheBust": null
   },
   {
     "id": "sokoban",
@@ -1035,7 +1105,8 @@ window.MINIPLAY_GAMES = [
     "entry": "index.html",
     "accent": "#e8b923",
     "preview": "Games/sokoban/preview.png",
-    "heavy": false
+    "heavy": false,
+    "cacheBust": null
   },
   {
     "id": "solitaire",
@@ -1050,7 +1121,8 @@ window.MINIPLAY_GAMES = [
     "entry": "index.html",
     "accent": "#ef4444",
     "preview": "Games/ms-solitaire/unnamed.png",
-    "heavy": false
+    "heavy": false,
+    "cacheBust": null
   },
   {
     "id": "space-huggers",
@@ -1065,7 +1137,8 @@ window.MINIPLAY_GAMES = [
     "entry": "index.html",
     "accent": "#ff3e8a",
     "preview": "Games/space-huggers/preview.png",
-    "heavy": false
+    "heavy": false,
+    "cacheBust": null
   },
   {
     "id": "space-invaders",
@@ -1080,7 +1153,8 @@ window.MINIPLAY_GAMES = [
     "entry": "index.html",
     "accent": "#34e8ff",
     "preview": null,
-    "heavy": false
+    "heavy": false,
+    "cacheBust": null
   },
   {
     "id": "space-waves",
@@ -1095,7 +1169,8 @@ window.MINIPLAY_GAMES = [
     "entry": "index.html",
     "accent": "#36e7ff",
     "preview": null,
-    "heavy": false
+    "heavy": false,
+    "cacheBust": null
   },
   {
     "id": "spades",
@@ -1109,7 +1184,8 @@ window.MINIPLAY_GAMES = [
     "entry": "index.html",
     "accent": "#3a7be0",
     "preview": "Games/spades/preview.png",
-    "heavy": false
+    "heavy": false,
+    "cacheBust": null
   },
   {
     "id": "stolen-sword",
@@ -1124,7 +1200,8 @@ window.MINIPLAY_GAMES = [
     "entry": "index.html",
     "accent": "#7fc8a9",
     "preview": "Games/stolen-sword/preview.png",
-    "heavy": false
+    "heavy": false,
+    "cacheBust": null
   },
   {
     "id": "subway-surfers",
@@ -1139,7 +1216,8 @@ window.MINIPLAY_GAMES = [
     "entry": "index.html",
     "accent": "#22d3ee",
     "preview": null,
-    "heavy": false
+    "heavy": false,
+    "cacheBust": null
   },
   {
     "id": "sudoku",
@@ -1153,7 +1231,8 @@ window.MINIPLAY_GAMES = [
     "entry": "index.html",
     "accent": "#2ec5d3",
     "preview": "Games/sudoku/sudoku-preview.png",
-    "heavy": false
+    "heavy": false,
+    "cacheBust": null
   },
   {
     "id": "super-mario",
@@ -1168,7 +1247,8 @@ window.MINIPLAY_GAMES = [
     "entry": "index.html",
     "accent": "#ff5349",
     "preview": null,
-    "heavy": false
+    "heavy": false,
+    "cacheBust": null
   },
   {
     "id": "super-mario-63",
@@ -1183,7 +1263,8 @@ window.MINIPLAY_GAMES = [
     "entry": "index.html",
     "accent": "#ff4d4d",
     "preview": "Games/super-mario-63/preview.png",
-    "heavy": false
+    "heavy": false,
+    "cacheBust": null
   },
   {
     "id": "tetris",
@@ -1198,7 +1279,8 @@ window.MINIPLAY_GAMES = [
     "entry": "index.html",
     "accent": "#00e5ff",
     "preview": "Games/tetris/tetris-preview.png",
-    "heavy": false
+    "heavy": false,
+    "cacheBust": null
   },
   {
     "id": "tic-tac-toe",
@@ -1213,7 +1295,8 @@ window.MINIPLAY_GAMES = [
     "entry": "index.html",
     "accent": "#6ee7b7",
     "preview": null,
-    "heavy": false
+    "heavy": false,
+    "cacheBust": null
   },
   {
     "id": "tower-defense",
@@ -1228,7 +1311,8 @@ window.MINIPLAY_GAMES = [
     "entry": "index.html",
     "accent": "#ffc857",
     "preview": null,
-    "heavy": false
+    "heavy": false,
+    "cacheBust": null
   },
   {
     "id": "tower-platformer",
@@ -1243,7 +1327,8 @@ window.MINIPLAY_GAMES = [
     "entry": "index.html",
     "accent": "#c080c0",
     "preview": "Games/tower-platformer/tower-platformer-preview.png",
-    "heavy": false
+    "heavy": false,
+    "cacheBust": null
   },
   {
     "id": "typing-test",
@@ -1257,7 +1342,8 @@ window.MINIPLAY_GAMES = [
     "entry": "index.html",
     "accent": "#facc15",
     "preview": null,
-    "heavy": false
+    "heavy": false,
+    "cacheBust": null
   },
   {
     "id": "underrun",
@@ -1272,7 +1358,8 @@ window.MINIPLAY_GAMES = [
     "entry": "index.html",
     "accent": "#ff9900",
     "preview": "Games/underrun/preview.png",
-    "heavy": false
+    "heavy": false,
+    "cacheBust": null
   },
   {
     "id": "mem-words",
@@ -1286,7 +1373,8 @@ window.MINIPLAY_GAMES = [
     "entry": "index.html",
     "accent": "#3ddc84",
     "preview": "Games/mem-words/preview.png",
-    "heavy": false
+    "heavy": false,
+    "cacheBust": null
   },
   {
     "id": "wordle",
@@ -1300,6 +1388,7 @@ window.MINIPLAY_GAMES = [
     "entry": "index.html",
     "accent": "#ffd166",
     "preview": null,
-    "heavy": false
+    "heavy": false,
+    "cacheBust": null
   }
 ];
