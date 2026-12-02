@@ -60,7 +60,12 @@
   }
 
   function money(value) {
-    return (value < 0 ? '-$' : '$') + Math.abs(value).toLocaleString('en-US');
+    var abs = Math.abs(value);
+    var hasCents = Math.round(abs * 100) % 100 !== 0;
+    return (value < 0 ? '-$' : '$') + abs.toLocaleString('en-US', {
+      minimumFractionDigits: hasCents ? 2 : 0,
+      maximumFractionDigits: 2,
+    });
   }
 
   function loadBankroll() {
@@ -68,7 +73,7 @@
       var raw = window.localStorage.getItem(STORE_BANK);
       if (raw !== null) {
         var saved = Number(raw);
-        if (Number.isFinite(saved) && saved >= 0) return Math.floor(saved);
+        if (Number.isFinite(saved) && saved >= 0) return Math.round(saved * 100) / 100;
       }
     } catch (error) { /* private mode */ }
     return 500;
@@ -323,7 +328,8 @@
     function tick(now) {
       var progress = Math.min(1, (now - started) / duration);
       var eased = 1 - Math.pow(1 - progress, 3);
-      bankrollEl.textContent = money(Math.round(previous + (bankroll - previous) * eased));
+      var current = Math.round((previous + (bankroll - previous) * eased) * 100) / 100;
+      bankrollEl.textContent = money(current);
       if (progress < 1) window.requestAnimationFrame(tick);
       else { bankrollEl.textContent = money(bankroll); bumpBankroll(); }
     }
@@ -648,7 +654,7 @@
           bankroll += hand.bet;
           hand.result = 'push';
         } else {
-          bankroll += Math.floor(hand.bet * 2.5);
+          bankroll += hand.bet * 2.5;
           hand.result = 'blackjack';
           blackjackWin = true;
         }

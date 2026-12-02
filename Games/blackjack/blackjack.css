@@ -456,7 +456,7 @@ button { font: inherit; color: inherit; }
 .result {
   position: absolute;
   left: 50%;
-  top: 41%;
+  top: 44%;
   z-index: 4;
   transform: translate(-50%, -50%);
   display: flex;
