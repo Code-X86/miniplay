@@ -1,0 +1,10 @@
+﻿Nonogram
+
+Author: monkeyArms
+Source: https://github.com/monkeyArms/nonogram
+License: MIT (see LICENSE)
+
+Changes for Mini Play:
+Removed the Google Fonts link; added a preview screenshot.
+
+The full licence text is in LICENSE.

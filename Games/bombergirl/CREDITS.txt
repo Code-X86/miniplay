@@ -1,0 +1,10 @@
+﻿HTML5 Bombergirl
+
+Author: Matous Skala (MattSkala)
+Source: https://github.com/MattSkala/html5-bombergirl
+License: MIT (code); game art credited on the page (see LICENSE.txt)
+
+Changes for Mini Play:
+Vendored EaselJS 0.8.1, PreloadJS 0.6.1, SoundJS 0.6.1 and Bootstrap 2.3.2; replaced the external CC badge image with a text link; centered the layout; added a preview screenshot.
+
+The full licence text is in LICENSE.txt.

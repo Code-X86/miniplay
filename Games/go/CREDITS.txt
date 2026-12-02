@@ -1,0 +1,10 @@
+﻿Go
+
+Author: Ishmael (ismyrnow)
+Source: https://github.com/ismyrnow/Go
+License: MIT (see LICENSE)
+
+Changes for Mini Play:
+Vendored jQuery 1.6.1 instead of loading it from Google; added a centered layout and a preview screenshot.
+
+The full licence text is in LICENSE.

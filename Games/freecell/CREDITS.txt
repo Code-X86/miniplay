@@ -1,0 +1,10 @@
+﻿FreeCell
+
+Author: taeber
+Source: https://github.com/taeber/freecell
+License: MIT (see LICENSE)
+
+Changes for Mini Play:
+Starts a game immediately instead of showing the card landing screen; added a preview screenshot. Favicons use Twitter Twemoji graphics (CC-BY 4.0).
+
+The full licence text is in LICENSE.

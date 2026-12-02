@@ -1,0 +1,10 @@
+﻿Pyramid Solitaire
+
+Author: Alexander Berson
+Source: https://github.com/alex-berson/pyramid
+License: MIT (see LICENSE.txt)
+
+Changes for Mini Play:
+Static copy, unmodified; added a preview screenshot.
+
+The full licence text is in LICENSE.txt.

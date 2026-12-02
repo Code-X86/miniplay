@@ -1,0 +1,10 @@
+﻿Othello
+
+Author: Ahmad Saugi (zuramai)
+Source: https://github.com/zuramai/othello
+License: MIT (see LICENSE)
+
+Changes for Mini Play:
+Static copy, unmodified; added a preview screenshot.
+
+The full licence text is in LICENSE.

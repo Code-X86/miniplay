@@ -1,0 +1,10 @@
+﻿Mahjong Solitaire
+
+Author: ScriptRaccoon
+Source: https://github.com/ScriptRaccoon/mahjong-solitaire
+License: MIT (see LICENSE)
+
+Changes for Mini Play:
+Static copy, unmodified; added a preview screenshot.
+
+The full licence text is in LICENSE.

@@ -11,9 +11,9 @@
   var CATEGORY_LABELS = {
     action: 'Action', arcade: 'Arcade', board: 'Board', card: 'Card',
     idle: 'Idle', music: 'Music', platformer: 'Platformer', puzzle: 'Puzzle',
-    racing: 'Racing', sandbox: 'Sandbox', strategy: 'Strategy', tool: 'Tools',
+    racing: 'Racing', sandbox: 'Sandbox', sports: 'Sports', strategy: 'Strategy', tool: 'Tools',
   };
-  var CATEGORY_ORDER = ['action', 'arcade', 'platformer', 'puzzle', 'strategy', 'card', 'board', 'racing', 'idle', 'sandbox', 'tool'];
+  var CATEGORY_ORDER = ['action', 'arcade', 'platformer', 'puzzle', 'strategy', 'card', 'board', 'racing', 'sports', 'idle', 'sandbox', 'tool'];
 
   var grid = document.getElementById('grid');
   var count = document.getElementById('count');

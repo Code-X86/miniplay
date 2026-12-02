@@ -1,0 +1,10 @@
+﻿Bejeweled
+
+Author: epicfrayz
+Source: https://github.com/epicfrayz/Bejeweled
+License: GPL-3.0 (see LICENSE)
+
+Changes for Mini Play:
+Vendored jQuery 3.6.0 instead of loading it from Google; added a page title and a preview screenshot.
+
+The full licence text is in LICENSE.

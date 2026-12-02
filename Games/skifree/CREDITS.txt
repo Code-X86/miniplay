@@ -1,0 +1,10 @@
+﻿SkiFree
+
+Author: Dan Hough (basicallydan), based on the original by Chris Pirih
+Source: https://github.com/basicallydan/skifree.js
+License: MIT (see license.md)
+
+Changes for Mini Play:
+Removed the Google Analytics snippet and the two external banner images; added a local favicon and a preview screenshot.
+
+The full licence text is in license.md.

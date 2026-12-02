@@ -1,0 +1,10 @@
+﻿Gomoku
+
+Author: Artem Lopatin
+Source: https://github.com/artemlopatin/gomoku
+License: MIT (see LICENSE)
+
+Changes for Mini Play:
+Static copy, unmodified; added a preview screenshot.
+
+The full licence text is in LICENSE.

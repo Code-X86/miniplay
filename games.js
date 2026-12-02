@@ -119,6 +119,20 @@ window.MINIPLAY_GAMES = [
     "heavy": true
   },
   {
+    "id": "bejeweled",
+    "title": "Bejeweled",
+    "detail": "Match three gems and chase combos",
+    "categories": [
+      "puzzle"
+    ],
+    "type": "game",
+    "dir": "bejeweled",
+    "entry": "index.html",
+    "accent": "#b07cff",
+    "preview": "Games/bejeweled/preview.png",
+    "heavy": false
+  },
+  {
     "id": "blackjack",
     "title": "Blackjack",
     "detail": "Hit, stand, beat 21",
@@ -145,6 +159,21 @@ window.MINIPLAY_GAMES = [
     "entry": "index.html",
     "accent": "#76b852",
     "preview": "Games/mc/preview.png",
+    "heavy": false
+  },
+  {
+    "id": "bombergirl",
+    "title": "Bombergirl",
+    "detail": "Place bombs and outlast the bots",
+    "categories": [
+      "arcade",
+      "action"
+    ],
+    "type": "game",
+    "dir": "bombergirl",
+    "entry": "index.html",
+    "accent": "#ff8a3d",
+    "preview": "Games/bombergirl/preview.png",
     "heavy": false
   },
   {
@@ -383,6 +412,51 @@ window.MINIPLAY_GAMES = [
     "heavy": false
   },
   {
+    "id": "freecell",
+    "title": "FreeCell",
+    "detail": "The open-information card classic",
+    "categories": [
+      "card",
+      "strategy"
+    ],
+    "type": "game",
+    "dir": "freecell",
+    "entry": "index.html",
+    "accent": "#42d9ff",
+    "preview": "Games/freecell/preview.png",
+    "heavy": false
+  },
+  {
+    "id": "go",
+    "title": "Go",
+    "detail": "The ancient territory game",
+    "categories": [
+      "board",
+      "strategy"
+    ],
+    "type": "game",
+    "dir": "go",
+    "entry": "index.html",
+    "accent": "#c8a165",
+    "preview": "Games/go/preview.png",
+    "heavy": false
+  },
+  {
+    "id": "gomoku",
+    "title": "Gomoku",
+    "detail": "Five in a row on a 15x15 board",
+    "categories": [
+      "board",
+      "strategy"
+    ],
+    "type": "game",
+    "dir": "gomoku",
+    "entry": "index.html",
+    "accent": "#d9b26f",
+    "preview": "Games/gomoku/preview.png",
+    "heavy": false
+  },
+  {
     "id": "grid-recall",
     "title": "Grid Recall",
     "detail": "Memorize the lit tiles, then tap them all",
@@ -470,6 +544,21 @@ window.MINIPLAY_GAMES = [
     "heavy": false
   },
   {
+    "id": "mahjong-solitaire",
+    "title": "Mahjong Solitaire",
+    "detail": "Clear the tile layout by matching pairs",
+    "categories": [
+      "puzzle",
+      "board"
+    ],
+    "type": "game",
+    "dir": "mahjong-solitaire",
+    "entry": "index.html",
+    "accent": "#e2a45f",
+    "preview": "Games/mahjong-solitaire/preview.png",
+    "heavy": false
+  },
+  {
     "id": "minecraft",
     "title": "Minecraft",
     "detail": "Eaglercraft block sandbox",
@@ -497,6 +586,21 @@ window.MINIPLAY_GAMES = [
     "entry": "index.html",
     "accent": "#f97316",
     "preview": "Games/minesweeper/minesweeper-preview.png",
+    "heavy": false
+  },
+  {
+    "id": "missile-command",
+    "title": "Missile Command",
+    "detail": "Defend the cities from incoming missiles",
+    "categories": [
+      "arcade",
+      "action"
+    ],
+    "type": "game",
+    "dir": "missile-command",
+    "entry": "index.html",
+    "accent": "#ff5a5a",
+    "preview": "Games/missile-command/preview.png",
     "heavy": false
   },
   {
@@ -528,6 +632,20 @@ window.MINIPLAY_GAMES = [
     "heavy": true
   },
   {
+    "id": "nonogram",
+    "title": "Nonogram",
+    "detail": "Reveal the picture from number clues",
+    "categories": [
+      "puzzle"
+    ],
+    "type": "game",
+    "dir": "nonogram",
+    "entry": "index.html",
+    "accent": "#6ee7b7",
+    "preview": "Games/nonogram/preview.png",
+    "heavy": false
+  },
+  {
     "id": "mem-numbers",
     "title": "Number Memory",
     "detail": "Remember a number that grows a digit each level",
@@ -554,6 +672,21 @@ window.MINIPLAY_GAMES = [
     "entry": "index.html",
     "accent": "#bdbdbd",
     "preview": "Games/onoff/preview.png",
+    "heavy": false
+  },
+  {
+    "id": "othello",
+    "title": "Othello",
+    "detail": "Flip the board to your colour",
+    "categories": [
+      "board",
+      "strategy"
+    ],
+    "type": "game",
+    "dir": "othello",
+    "entry": "index.html",
+    "accent": "#3ddc84",
+    "preview": "Games/othello/preview.png",
     "heavy": false
   },
   {
@@ -730,6 +863,20 @@ window.MINIPLAY_GAMES = [
     "heavy": false
   },
   {
+    "id": "pyramid-solitaire",
+    "title": "Pyramid Solitaire",
+    "detail": "Clear the pyramid by pairing to 13",
+    "categories": [
+      "card"
+    ],
+    "type": "game",
+    "dir": "pyramid-solitaire",
+    "entry": "index.html",
+    "accent": "#e0403a",
+    "preview": "Games/pyramid-solitaire/preview.png",
+    "heavy": false
+  },
+  {
     "id": "q1k3",
     "title": "Q1K3",
     "detail": "Quake-style 3D shooter in 13 KB",
@@ -830,6 +977,21 @@ window.MINIPLAY_GAMES = [
     "entry": "index.html",
     "accent": "#a9ff32",
     "preview": "Games/sgt-puzzles/preview.png",
+    "heavy": false
+  },
+  {
+    "id": "skifree",
+    "title": "SkiFree",
+    "detail": "Classic downhill skiing, yeti included",
+    "categories": [
+      "arcade",
+      "sports"
+    ],
+    "type": "game",
+    "dir": "skifree",
+    "entry": "index.html",
+    "accent": "#7cc7ff",
+    "preview": "Games/skifree/preview.png",
     "heavy": false
   },
   {

@@ -1,0 +1,10 @@
+﻿Missile Command
+
+Author: Andy Mason
+Source: https://github.com/andymason/Missile-Command-JavaScript-Clone
+License: MIT (see LICENSE)
+
+Changes for Mini Play:
+Added a page title and a centered dark layout; added a preview screenshot.
+
+The full licence text is in LICENSE.
