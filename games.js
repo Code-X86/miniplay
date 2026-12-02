@@ -153,7 +153,7 @@ window.MINIPLAY_GAMES = [
     "dir": "blackjack",
     "entry": "index.html",
     "accent": "#42d9ff",
-    "preview": "Games/blackjack/preview.png",
+    "preview": "Games/blackjack/preview-2.png",
     "heavy": false,
     "cacheBust": "v=20261202b"
   },
