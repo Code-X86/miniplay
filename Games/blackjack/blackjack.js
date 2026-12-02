@@ -51,6 +51,9 @@
   var bankroll = loadBankroll();
   var soundOn = loadSound();
   var audio = null;
+  var cardCache = null;
+  var cardCachePromise = null;
+  var CARD_CACHE_URL = 'cards/cards.json?v=20261202c';
 
   function sleep(ms) {
     return new Promise(function (resolve) { window.setTimeout(resolve, ms); });
@@ -190,6 +193,30 @@
     return rank + ' of ' + SUIT_NAMES[card.suit];
   }
 
+  /* One JSON bundle holds every card as a WebP data URI. It is fetched once,
+     kept in memory and served from the browser HTTP cache on later loads. */
+  function loadCardCache() {
+    if (cardCache) return Promise.resolve(cardCache);
+    if (cardCachePromise) return cardCachePromise;
+    cardCachePromise = fetch(CARD_CACHE_URL, { cache: 'force-cache' })
+      .then(function (response) { return response.ok ? response.json() : null; })
+      .then(function (data) {
+        if (data && data.cards) cardCache = data.cards;
+        return cardCache;
+      })
+      .catch(function () { return null; });
+    return cardCachePromise;
+  }
+
+  function cardImage(card) {
+    var key = card.rank + '-' + card.suit;
+    return (cardCache && cardCache[key]) || ('cards/' + key + '.png');
+  }
+
+  function backImage() {
+    return (cardCache && cardCache.BACK) || 'cards/BACK.png';
+  }
+
   function cardElement(card, options) {
     options = options || {};
     var el = document.createElement('div');
@@ -198,12 +225,12 @@
       el.classList.add('flip');
       el.setAttribute('aria-label', 'Face-down card');
       el.innerHTML = '<div class="card-inner">'
-        + '<div class="face back"><img src="cards/BACK.png" alt="Face-down card"></div>'
-        + '<div class="face front"><img src="cards/' + card.rank + '-' + card.suit + '.png" alt="' + cardName(card) + '"></div>'
+        + '<div class="face back"><img src="' + backImage() + '" alt="Face-down card"></div>'
+        + '<div class="face front"><img src="' + cardImage(card) + '" alt="' + cardName(card) + '"></div>'
         + '</div>';
     } else {
       var img = document.createElement('img');
-      img.src = 'cards/' + card.rank + '-' + card.suit + '.png';
+      img.src = cardImage(card);
       img.alt = cardName(card);
       img.draggable = false;
       el.appendChild(img);
@@ -357,7 +384,7 @@
     updateBetUI();
   }
 
-  function beginRound() {
+  async function beginRound() {
     if (phase !== 'betting' || busy || bet <= 0 || bet > bankroll) return;
     ensureAudio();
     hideResult();
@@ -368,8 +395,10 @@
     bankroll -= bet;
     updateBankroll(true);
     updatePhaseUI();
-    setStatus('Dealing…');
+    setStatus('Shuffling…');
     sfx('click');
+    await loadCardCache();
+    setStatus('Dealing…');
 
     dealer = [];
     dealerHoleEl = null;
@@ -782,6 +811,7 @@
   });
 
   function init() {
+    loadCardCache();
     buildShoe();
     bankrollEl.dataset.value = String(bankroll);
     bankrollEl.textContent = money(bankroll);

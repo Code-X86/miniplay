@@ -155,7 +155,7 @@ window.MINIPLAY_GAMES = [
     "accent": "#42d9ff",
     "preview": "Games/blackjack/preview-2.png",
     "heavy": false,
-    "cacheBust": "v=20261202b"
+    "cacheBust": "v=20261202c"
   },
   {
     "id": "blockcraft",

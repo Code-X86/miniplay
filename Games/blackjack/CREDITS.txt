@@ -5,3 +5,5 @@ controls were rewritten for Mini Play. Card artwork comes from the original
 game bundle that shipped with the launcher.
 
 No external assets, fonts or network requests are used.
+
+The 53 card images are bundled into cards/cards.json as compressed WebP data URIs, fetched once and cached in memory (and by the browser) so later deals need no extra image requests.
