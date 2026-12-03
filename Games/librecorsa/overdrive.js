@@ -1,6 +1,6 @@
 'use strict';
 
-/* Fictional 9x overdrive for LibreCorsa. Press O (or tap the badge) to toggle.
+/* Fictional 2x overdrive for LibreCorsa. Press O (or tap the badge) to toggle.
    The physics patch checks window.__LC_OVERDRIVE. */
 (function () {
   var active = false;
@@ -35,8 +35,8 @@
     badge = document.createElement('button');
     badge.id = 'lc-overdrive-badge';
     badge.type = 'button';
-    badge.title = 'Toggle 9x overdrive (O)';
-    badge.innerHTML = '<span class="dot"></span><span>Overdrive ×9</span><kbd>O</kbd>';
+    badge.title = 'Toggle 2x overdrive (O)';
+    badge.innerHTML = '<span class="dot"></span><span>Overdrive ×2</span><kbd>O</kbd>';
     badge.addEventListener('click', toggle);
     document.body.appendChild(badge);
   }

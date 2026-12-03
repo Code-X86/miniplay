@@ -576,7 +576,7 @@ window.MINIPLAY_GAMES = [
     "dir": "librecorsa",
     "entry": "index.html",
     "accent": "#d8262e",
-    "preview": "Games/librecorsa/preview-straight.png",
+    "preview": "Games/librecorsa/preview-straight-2x.png",
     "heavy": false,
     "cacheBust": null
   },
