@@ -8,7 +8,7 @@
 <meta name="color-scheme" content="dark light">
 <meta name="theme-color" content="#07090c">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="styles.css?v=202612022318">
+<link rel="stylesheet" href="styles.css?v=202612070407">
 <script>
   // Show the intro once per tab session, never for a deep-linked game, and not
   // when the visitor asked for reduced motion. Runs before the first paint.
@@ -23,17 +23,7 @@
 </script>
 </head>
 <body>
-<div class="intro" id="intro" aria-hidden="true">
-  <div class="intro-inner">
-    <div class="intro-brand">
-      <span class="intro-mark">
-        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 4.5v15l13-7.5-13-7.5Z"/></svg>
-      </span>
-      <span class="intro-word">Mini<span>Play</span></span>
-    </div>
-    <div class="intro-track"><span></span></div>
-  </div>
-</div>
+<div class="intro" id="intro" aria-hidden="true"><canvas></canvas></div>
 <a class="skip" href="#main">Skip to games</a>
 
 <header class="site-header">
@@ -139,9 +129,9 @@
   </div>
 </div>
 
-<script src="config.js?v=202612022318"></script>
-<script src="games.js?v=20261202lc2"></script>
-<script src="intro.js?v=202612022318"></script>
-<script src="app.js?v=202612022318"></script>
+<script src="config.js?v=202612070407"></script>
+<script src="games.js?v=202612070407"></script>
+<script src="intro.js?v=202612070407"></script>
+<script src="app.js?v=202612070407"></script>
 </body>
 </html>
