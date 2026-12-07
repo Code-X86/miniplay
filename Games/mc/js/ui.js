@@ -61,6 +61,7 @@ const UI = (() => {
     }
   }
 
+  const sd = new THREE.Vector3(), top = new THREE.Color(), hor = new THREE.Color(), fx = { center: new THREE.Vector3(), lightDir: new THREE.Vector3(), rayCol: new THREE.Color(1, 0.8, 0.55), lightStrength: 1, isSun: true, underwater: false };
   let loading = false;
   function titleFrame(dt, now) {
     if (loading) return;
@@ -69,12 +70,41 @@ const UI = (() => {
       streamPano();
       yaw += dt * 0.035; fadeIn = Math.min(1, fadeIn + dt * 0.5);
       const t = 0.1 + 0.01 * Math.sin(now / 40000), ang = t * Math.PI * 2; // bright, warm morning light
+      sd.set(Math.cos(ang), Math.sin(ang), 0.25).normalize();
+      SKY.evalSRGB(1, sd.y, sd.y, top); SKY.evalSRGB(0.1, 0, sd.y, hor);
       camera.fov = 70; camera.updateProjectionMatrix();
       camera.position.set(panoC.x + 0.5, panoC.cy, panoC.z + 0.5);
       camera.rotation.set(-0.17, yaw, 0);
-      ENGINE.renderPanorama(now, ang, R * CS);   // fixed morning light, raster renderer (engine/frame.js)
+      if (avatar) avatar.g.visible = false;
+      const u = skyMat.uniforms, mode = 'raster'; // raster: fast, crisp and identical on every GPU
+      u.uTop.value.copy(top); u.uHor.value.copy(hor); u.uSunDir.value.copy(sd);
+      u.uGlow.value = mode === 'raster' ? 0.3 : 0.6; u.uHDR.value = mode === 'shaders' ? 1 : 0;
+      u.uClouds.value = S.clouds ? 1 : 0; u.uDrift.value = now / 600; u.uTime.value = now / 1000; u.uAng.value = ang;
+      u.uCam.value.copy(camera.position); SKY.sunTransmittance(sd.y, u.uSunT.value); SKY.sunTransmittance(-sd.y, u.uMoonT.value);
+      { // night-sky switch as in the game loop (main.js): the panorama's morning sun keeps the shader's night term at exactly 0,
+        // so its night body never ran here - the title now compiles the smaller day program, which is also the one a new world
+        // starts with (no second ~0.4 s sky compile on load). Eclipse test: the shader's night >= uEcl.z * 0.85 > 0.01, with margin.
+        const nightOn = (1 - sstep(-0.25, 0.05, sd.y)) > 0.01 || u.uEcl.value.z > 0.0115 ? 1 : 0;
+        if (skyMat.defines.NIGHTSKY !== nightOn) { skyMat.defines.NIGHTSKY = nightOn; skyMat.needsUpdate = true; }
+      }
+      skyDome.position.copy(camera.position);
+      const far = R * CS, dl = 0.12 + 0.88 * sstep(-0.15, 0.25, sd.y);
+      scene.fog.color.copy(hor); scene.fog.near = far * 0.7; scene.fog.far = far;
+      for (const m of chunkMats) { m.uniforms.uDay.value = dl; m.uniforms.uFogColor.value.copy(hor); m.uniforms.uFogNear.value = far * 0.7; m.uniforms.uFogFar.value = far; }
+      scene.background = null; renderer.autoClear = true;
+      if (mode === 'shaders') {
+        chunkShared.uMode.value = 1; chunkShared.uSunDir.value.copy(sd);
+        chunkShared.uSunCol.value.setRGB(2.6, 1.7, 1.0);
+        chunkShared.uAmbCol.value.copy(top).convertSRGBToLinear().multiplyScalar(0.7).add(new THREE.Color(0.015, 0.015, 0.03));
+        chunkShared.uSkyTop.value.copy(top); chunkShared.uSkyHor.value.copy(hor); chunkShared.uTime.value = now / 1000;
+        fx.center.copy(camera.position); fx.lightDir.copy(sd);
+        FX.render(scene, camera, fx);
+      } else {
+        chunkShared.uMode.value = 0; if (typeof syncChunkDefines === 'function') syncChunkDefines(); camera.layers.enableAll();
+        renderer.render(scene, camera);
+      }
       $('menubg').style.setProperty('--panofade', (1 - fadeIn).toFixed(3));
-    } catch (e) { console.warn('panorama', e); ENGINE.clear(0x223344); }
+    } catch (e) { console.warn('panorama', e); renderer.setClearColor(0x223344); renderer.clear(); }
   }
   function leavePano() {
     panoWorld = null;
@@ -134,7 +164,7 @@ const UI = (() => {
     for (const el of kids) {
       if (el.classList.contains('shead')) { cur = el.textContent; continue; }
       const label = (el.firstChild && el.firstChild.textContent) || '';
-      if (cur.startsWith('Controls')) { put(/^(Volume|Music)/.test(label) ? 'Audio' : 'Controls', el); continue; }
+      if (cur.startsWith('Controls')) { put(/^(Volume|Music|Stereo|Reverb|3D positional)/.test(label) ? 'Audio' : 'Controls', el); continue; }
       put(cur, el);
     }
     box.innerHTML = '';
@@ -230,9 +260,10 @@ const UIX = (() => {
   // ---------- screenshot ----------
   let shotPending = false;
   function capture() {
+    const c = renderer.domElement;
     const name = 'blockcraft-' + new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19) + '.png';
-    // ENGINE.screenshot snapshots the drawing buffer synchronously, so this must run in the same task as the render
-    ENGINE.screenshot(b => {
+    // toBlob snapshots the drawing buffer synchronously, so this must run in the same task as the render
+    c.toBlob(b => {
       if (!b) { toast('Screenshot failed', '✖'); return; }
       const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = name;
       document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
@@ -260,6 +291,7 @@ const UIX = (() => {
     add('FOV', 20, 120, 1, () => pm.fov, v => { pm.fov = v; });
     add('Exposure', 0.3, 3, 0.05, () => S.exposure, v => { S.exposure = v; S.autoExposure = false; });
     add('DOF strength', 0, 3, 0.05, () => (S.dof ? (S.dofStrength ?? 1) : 0), v => { S.dof = v > 0; S.dofStrength = v; });
+    add('Focus distance', 0, 128, 1, () => (S.dofFocus ?? 0), v => { S.dofFocus = v; });
     const tg = document.createElement('label'); tg.className = 'prow pcheck';
     const cb = document.createElement('input'); cb.type = 'checkbox'; cb.checked = pm.freeze; cb.onchange = () => { pm.freeze = cb.checked; };
     const sp = document.createElement('span'); sp.textContent = 'Freeze time'; tg.append(sp, cb); panel.appendChild(tg);
@@ -271,7 +303,7 @@ const UIX = (() => {
     if (camMode === mode) { exitCam(); return; }
     if (camMode) exitCam();
     camMode = mode;
-    pm.saved = { exposure: S.exposure, autoExposure: S.autoExposure, dof: S.dof, dofStrength: S.dofStrength };
+    pm.saved = { exposure: S.exposure, autoExposure: S.autoExposure, dof: S.dof, dofStrength: S.dofStrength, dofFocus: S.dofFocus };
     pm.anchor = { p: player.pos.clone(), yaw: player.yaw, pitch: player.pitch };
     pm.hudWas = document.body.classList.contains('nohud');
     document.body.classList.add('nohud', 'camfx');
@@ -429,6 +461,8 @@ const UIX = (() => {
     High: { renderer: 'shaders', fxHalfRate: true, shadowStagger: 2, rd: 8, shadowRes: 2048, shadowDist: 72, ssao: true, ssr: true, ssgi: false, taa: true, bloom: true, godrays: true, volumetric: true, fog: 0.35, dof: false, motionBlur: false, fxaa: true, lensFlare: true, ao: true, clouds: true },
     Ultra: { renderer: 'shaders', fxHalfRate: true, shadowStagger: 2, rd: 12, shadowRes: 4096, shadowDist: 112, ssao: true, ssr: true, ssgi: true, taa: true, bloom: true, godrays: true, volumetric: true, fog: 0.4, dof: false, motionBlur: false, fxaa: true, lensFlare: true, ao: true, clouds: true },
     Cinematic: { renderer: 'shaders', fxHalfRate: true, shadowStagger: 2, rd: 12, shadowRes: 4096, shadowDist: 128, ssao: true, ssr: true, ssgi: true, taa: true, bloom: true, godrays: true, volumetric: true, fog: 0.6, dof: true, motionBlur: true, grain: true, chromatic: true, lensFlare: true, grade: 'cinematic', tonemap: 'agx', ao: true, clouds: true },
+    'Ultra+': { renderer: 'shaders', rd: 12, shadowRes: 4096, shadowDist: 112, ssaa: 1.25, fxHalfRate: false, shadowStagger: 0, ssao: true, ssaoStrength: 1.0, ssr: true, ssgi: true, taa: true, bloom: true, bloomStrength: 0.6, anamorphic: true, anamorphicStrength: 0.4, godrays: true, volumetric: true, contactShadows: true, cloudShadows: true, waterFancy: true, waterPlanar: true, caustics: true, lensFlare: true, dof: false, motionBlur: false, fxaa: false, ao: true, clouds: true },
+    'Cinematic+': { renderer: 'shaders', rd: 12, shadowRes: 4096, shadowDist: 128, ssaa: 1.5, fxHalfRate: false, shadowStagger: 0, ssao: true, ssaoStrength: 1.0, ssr: true, ssgi: true, taa: true, bloom: true, bloomStrength: 0.65, anamorphic: true, anamorphicStrength: 0.45, godrays: true, volumetric: true, contactShadows: true, cloudShadows: true, waterFancy: true, waterPlanar: true, caustics: true, lensFlare: true, dof: true, motionBlur: true, grain: true, chromatic: true, grade: 'cinematic', tonemap: 'agx', fog: 0.6, ao: true, clouds: true },
   };
   function applyPreset(name) {
     const p = PRESETS[name]; if (!p) return;
@@ -438,6 +472,7 @@ const UIX = (() => {
     try { buildOffsets(); } catch (e) {}
     if (S.ao !== aoWas || S.fancyLeaves !== leavesWas) try { remeshAll(); } catch (e) {}
     try { if (typeof PT !== 'undefined' && PT.reset) PT.reset(); } catch (e) {}
+    try { if (typeof PERF !== 'undefined' && PERF.reset) PERF.reset(); } catch (e) {}
     try { buildSettings(); } catch (e) {}
     toast('Graphics preset: ' + name, '⚙');
   }

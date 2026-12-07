@@ -1,6 +1,6 @@
-// BlockCraft chat commands (extends COMMANDS from inventory.js; loaded after dimension.js / decor.js, before net.js so
-// net.js can wrap /tp, /time and /weather for the shared world). Dev commands stay locked until /devmode (FREE_CMDS
-// are open to everyone). Also: /help listing + Tab completion of command names and common arguments.
+// BlockCraft chat commands (extends COMMANDS from inventory.js; loaded after dimension.js / decor.js). Dev commands stay
+// locked until /devmode (FREE_CMDS are open to everyone). Also: /help listing + Tab completion of command names and
+// common arguments.
 (() => {
   if (typeof COMMANDS !== 'object') return;
   const own = k => Object.prototype.hasOwnProperty.call(COMMANDS, k);
@@ -111,9 +111,10 @@
     if (!r) return chat('§cNo ' + k + ' biome within 4000 blocks.');
     chat(`§7The nearest §a${k.replace(/_/g, ' ')}§7 is at §a${r[0]} ~ ${r[1]}§7 (${dist(r[0], r[1])} blocks away)`);
   };
+  C.list = () => chat('§7Players: ' + playerName);
   C.biome = () => { try { chat('§7Biome: §a' + (currentDim ? ['', 'nether', 'end'][currentDim] : surface(Math.floor(P().x), Math.floor(P().z)).b.replace(/_/g, ' '))); } catch (e) { chat('§cUnknown'); } };
   C.tp = a => {
-    if (!a.length) return chat('§cUsage: /tp <x> <y> <z> [yaw] [pitch]  (~ relative, ^ local)  or /tp <player>');
+    if (!a.length) return chat('§cUsage: /tp <x> <y> <z> [yaw] [pitch]  (~ relative, ^ local)');
     const c = coords(a, 0); if (!c) return chat('§cUsage: /tp <x> <y> <z> [yaw] [pitch]');
     teleport(c[0], c[1], c[2]);
     if (a[3] !== undefined && Number.isFinite(parseFloat(a[3]))) player.yaw = -parseFloat(a[3]) * Math.PI / 180;
@@ -216,7 +217,7 @@
       if (mode === 'destroy' && cur && cur !== want && B[cur] && !B[cur].liquid) try { dropItem(stack(B[cur].item ?? cur, 1), x + 0.5, y + 0.5, z + 0.5); } catch (e) {}
       if (cur !== want && setBlock(x, y, z, want)) n++;
     }
-    chat(`§7Changed ${n} block${n === 1 ? '' : 's'}` + (typeof NET !== 'undefined' && NET.connected ? ' §8(the server only accepts changes near you)' : ''));
+    chat(`§7Changed ${n} block${n === 1 ? '' : 's'}`);
   };
   C.setblock = a => {
     const c = coords(a, 0, undefined, true), id = blockArg(a[3]);
@@ -277,13 +278,13 @@
 
   const USAGE = {
     help: '[command|page]', seed: '', pos: '', biome: '', spawn: '', home: '', sethome: '', back: '', kill: '[me|mobs|hostile|passive|<mob>]', list: '', me: '<action>',
-    locate: '<structure> | biome <name>', locatebiome: '<biome>', tp: '<x y z> [yaw pitch] | <player> [<player>|x y z]', top: '',
+    locate: '<structure> | biome <name>', locatebiome: '<biome>', tp: '<x y z> [yaw pitch]', top: '',
     time: '<set|add|query> [day|noon|night|midnight|ticks]', day: '', night: '', weather: '<clear|rain|thunder|snow> [seconds]',
     gamemode: '<survival|creative>', give: '<item> [count]', clear: '[item] [count]', summon: '<mob> [x y z] [count]', killall: '',
     heal: '', feed: '', fly: '[on|off]', speed: '<0.1-10|reset>', spawnpoint: '[x y z]', setworldspawn: '[x y z]',
     fill: '<x1 y1 z1> <x2 y2 z2> <block> [replace <block>|hollow|outline|keep|destroy]', setblock: '<x y z> <block>',
     clone: '<x1 y1 z1> <x2 y2 z2> <x y z> [masked]', difficulty: '<peaceful|easy|normal|hard>', gamerule: '<rule> [true|false]',
-    dimension: '<overworld|nether|end>', devmode: '', mod: '', kick: '<player> [reason]', rename: '<player> <name>', offload: '<on|off|auto>',
+    dimension: '<overworld|nether|end>', devmode: '',
   };
   C.help = a => {
     const free = cmd => FREE_CMDS.has(cmd);

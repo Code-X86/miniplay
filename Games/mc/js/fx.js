@@ -2,10 +2,10 @@
 // "Shaders" render mode: sun/moon shadow map + HDR scene target + SSAO + mip-chain bloom + volumetric-ish god rays
 // + atmospheric haze + auto exposure + ACES filmic tonemap/grade + FXAA.
 const FX = (() => {
-  let renderer, quadCam, shadowRT = null, shadowRes = 0, size = '';
+  let renderer, quadCam, shadowRT = null, shadowRes = 0, shadowReq = 0, size = '';
   let rtScene = null, rtLin = null, rtLDR = null, rtAO1 = null, rtAO2 = null, rtR1 = null, rtR2 = null;
   let rtCloud = null, cloudMaskOk = false;
-  let rtSSR = null, rtRefr = null, rtGI1 = null, rtGI2 = null, rtDof = null, rtPost = null, rtClar1 = null, rtClar2 = null, probeRT = [], probeIdx = 0, probeFresh = true;
+  let rtSSR = null, rtRefr = null, rtGI1 = null, rtGI2 = null, rtDof = null, rtPost = null, rtClar1 = null, rtClar2 = null, rtStreak1 = null, rtStreak2 = null, probeRT = [], probeIdx = 0, probeFresh = true;
   const prevVP = new THREE.Matrix4(); let havePrev = false;
   let taaRT = [], taaIdx = 0, taaFresh = true;
   const projSave = new THREE.Matrix4(), projInvSave = new THREE.Matrix4(), jitM = new THREE.Matrix4();
@@ -124,9 +124,9 @@ vec3 lin(vec2 uv){ return pow(max(texture2D(tScene, uv).rgb, 0.0), vec3(2.2)); }
   // ---------- screen-space reflections (half res): linear view-space march + binary refinement ----------
   const sSSR = mk({ tDepth: { value: null }, tScene: { value: null }, uProj: { value: new THREE.Matrix4() }, ...VPU(),
     uViewInv: { value: new THREE.Matrix4() }, uTexel: { value: new THREE.Vector2() }, uWet: { value: 0 }, uWaterY: { value: 32.9 },
-    uFrame: { value: 0 }, uTime: { value: 0 } }, `
+    uFrame: { value: 0 }, uTime: { value: 0 }, uWaveAmp: { value: 1 } }, `
 uniform sampler2D tDepth; uniform sampler2D tScene; uniform mat4 uProj; uniform mat4 uViewInv;
-uniform vec2 uTexel; uniform float uWet; uniform float uWaterY; uniform float uFrame; uniform float uTime;
+uniform vec2 uTexel; uniform float uWet; uniform float uWaterY; uniform float uFrame; uniform float uTime; uniform float uWaveAmp;
 varying vec2 vUv;
 ${HASH}
 ${GEOM}
@@ -154,7 +154,7 @@ void main(){
   // gentle ripple on water normals
   if (water > 0.1) {
     vec2 rp = wp.xz;
-    vec3 rw = vec3(sin(rp.x * 1.7 + uTime * 1.3) + sin(rp.y * 2.3 - uTime * 1.1), 0.0, cos(rp.y * 1.9 + uTime * 1.2) + cos(rp.x * 2.1 - uTime * 0.9)) * 0.012 * water;
+    vec3 rw = vec3(sin(rp.x * 1.7 + uTime * 0.38 * 1.3) + sin(rp.y * 2.3 - uTime * 0.38 * 1.1), 0.0, cos(rp.y * 1.9 + uTime * 0.38 * 1.2) + cos(rp.x * 2.1 - uTime * 0.38 * 0.9)) * 0.012 * water * uWaveAmp;
     N = normalize(N + (vec4(rw, 0.0) * uViewInv).xyz);
   }
   vec3 R = normalize(reflect(V, N));
@@ -259,25 +259,35 @@ void main(){
   // ---------- depth of field (half res bokeh-ish gather) ----------
   const COC = `float coc(float z, float f){ float r = z / max(f, 0.3); return max(1.0 - smoothstep(0.2, 0.55, r), smoothstep(2.5, 7.0, r)); }
 ${VPOS}
-float linz(vec2 uv){ return -viewZ(texture2D(tDepth, uv).r); }`;
+float linz(vec2 uv){ return -viewZ(texture2D(tDepth, uv).r); }
+// aperture mask for the bokeh gather: 0 = circle, 1 = hexagon, 2 = star (slight scalloping)
+float apW(vec2 p, float shape){
+  float r = length(p); if (r < 1e-4) return 1.0;
+  float a = atan(p.y, p.x);
+  if (shape < 0.5) return smoothstep(1.02, 0.92, r);
+  if (shape < 1.5) { float seg = mod(a + 0.5235988, 1.0471976) - 0.5235988; float bound = 0.8660254 / max(cos(seg), 0.2); return smoothstep(1.02, 0.92, r / bound); }
+  return smoothstep(1.02, 0.92, r * (1.0 + 0.22 * cos(5.0 * a)));
+}`;
   const sDof = mk({ tSrc: { value: null }, tDepth: { value: null }, tProbe: { value: null }, ...VPU(),
-    uTexel: { value: new THREE.Vector2() } }, `
+    uTexel: { value: new THREE.Vector2() }, uFocus: { value: 0 }, uBokeh: { value: 0 }, uBoost: { value: 1 } }, `
 uniform sampler2D tSrc; uniform sampler2D tDepth; uniform sampler2D tProbe; uniform vec2 uTexel;
+uniform float uFocus; uniform float uBokeh; uniform float uBoost;
 varying vec2 vUv;
 ${COC}
 void main(){
-  float f = texture2D(tProbe, vec2(0.5)).r;
+  float f = uFocus > 0.0 ? uFocus : texture2D(tProbe, vec2(0.5)).r;
   float c0 = coc(linz(vUv), f);
   vec3 sum = texture2D(tSrc, vUv).rgb * 0.05; float ws = 0.05;
   for (int i = 0; i < 24; i++) {
     float fi = float(i);
     float a = fi * 2.39996, r = sqrt((fi + 0.5) / 24.0);
-    vec2 uv = vUv + vec2(cos(a), sin(a)) * r * 7.0 * uTexel;
+    vec2 sp = vec2(cos(a), sin(a)) * r;
+    vec2 uv = vUv + sp * 7.0 * uTexel;
     float cs = coc(linz(uv), f);
     // a sample contributes if its own blur reaches here; sharp background never bleeds over blurry foreground
-    float w = smoothstep(r - 0.2, r, max(cs, c0 * 0.6));
+    float w = smoothstep(r - 0.2, r, max(cs, c0 * 0.6)) * apW(sp, uBokeh);
     vec3 s = texture2D(tSrc, uv).rgb;
-    w *= 1.0 + max(max(s.r, s.g), s.b) * 0.3; // bright bokeh emphasis
+    w *= 1.0 + max(max(s.r, s.g), s.b) * 0.3 * uBoost; // bright bokeh emphasis
     sum += s * w; ws += w;
   }
   gl_FragColor = vec4(sum / ws, 1.0);
@@ -286,16 +296,16 @@ void main(){
   // ---------- post: DoF composite + camera motion blur (full res) ----------
   const sPost = mk({ tSrc: { value: null }, tDof: { value: null }, tDepth: { value: null }, tProbe: { value: null },
     uProjInv: { value: new THREE.Matrix4() }, uViewInv: { value: new THREE.Matrix4() }, uPrevVP: { value: new THREE.Matrix4() }, ...VPU(),
-    uDof: { value: 0 }, uMB: { value: 0 }, uFrame: { value: 0 } }, `
+    uDof: { value: 0 }, uMB: { value: 0 }, uFrame: { value: 0 }, uFocus: { value: 0 } }, `
 uniform sampler2D tSrc; uniform sampler2D tDof; uniform sampler2D tDepth; uniform sampler2D tProbe;
-uniform mat4 uProjInv; uniform mat4 uViewInv; uniform mat4 uPrevVP; uniform float uDof; uniform float uMB; uniform float uFrame;
+uniform mat4 uProjInv; uniform mat4 uViewInv; uniform mat4 uPrevVP; uniform float uDof; uniform float uMB; uniform float uFrame; uniform float uFocus;
 varying vec2 vUv;
 ${HASH}
 ${COC}
 void main(){
   vec3 c = texture2D(tSrc, vUv).rgb;
   if (uDof > 0.0) {
-    float k = coc(linz(vUv), texture2D(tProbe, vec2(0.5)).r) * uDof;
+    float k = coc(linz(vUv), uFocus > 0.0 ? uFocus : texture2D(tProbe, vec2(0.5)).r) * uDof;
     c = mix(c, texture2D(tDof, vUv).rgb, clamp(k, 0.0, 1.0));
   }
   if (uMB > 0.0) {
@@ -488,8 +498,8 @@ void main(){
   let combSig = '111';   // matches the initial defines below; rebuilt only when a define changes
   function combDefines() {
     const D = combMat.defines;
-    const vin = (HOST.S.volumetric ?? true) && !(HOST.S.fxLowRes || HOST.S.fxHalfRate) ? 1 : 0, con = (HOST.S.contactShadows ?? true) ? 1 : 0,
-      csh = (HOST.S.cloudShadows ?? true) && HOST.S.clouds !== false ? 1 : 0;
+    const vin = (S.volumetric ?? true) && !(S.fxLowRes || S.fxHalfRate) ? 1 : 0, con = (S.contactShadows ?? true) ? 1 : 0,
+      csh = (S.cloudShadows ?? true) && S.clouds !== false ? 1 : 0;
     if (D.VOLIN !== vin || D.CONTACT !== con || D.CLOUDSH !== csh) {
       D.VOLIN = vin; D.CONTACT = con; D.CLOUDSH = csh; combMat.needsUpdate = true; combSig = vin + '' + con + csh;
     }
@@ -641,6 +651,20 @@ void main(){
   s += (texture2D(tSrc, vUv + uDir * 1.385).rgb + texture2D(tSrc, vUv - uDir * 1.385).rgb) * 0.316;
   s += (texture2D(tSrc, vUv + uDir * 3.231).rgb + texture2D(tSrc, vUv - uDir * 3.231).rgb) * 0.070;
   gl_FragColor = vec4(s, 1.0); }`);
+  // anamorphic streaks: a wide horizontal-only smear of the bright pass, added back in the final composite. Real
+  // anamorphic lenses stretch point highlights into horizontal bars; the Gaussian falls off slowly so torches, lava and
+  // the sun read as thin cinematic lines instead of round glows.
+  const sStreak = mk({ tSrc: { value: null }, uDir: { value: new THREE.Vector2() } }, `
+uniform sampler2D tSrc; uniform vec2 uDir; varying vec2 vUv;
+void main(){
+  vec3 s = vec3(0.0); float ws = 0.0;
+  for (int i = -6; i <= 6; i++) {
+    float fi = float(i);
+    float w = exp(-fi * fi / 16.0);
+    s += texture2D(tSrc, vUv + uDir * fi).rgb * w; ws += w;
+  }
+  gl_FragColor = vec4(s / ws, 1.0);
+}`);
 
   // ---------- auto exposure: log-luminance reduction + temporal adaptation ----------
   const sLum = mk({ tSrc: { value: null }, uTexel: { value: new THREE.Vector2() } }, `
@@ -685,6 +709,8 @@ void main(){
     tDepth: { value: null }, tClar: { value: null }, uClarity: { value: 0 },
     uGlare: { value: 0 }, uHurt: { value: 0 }, uWetFx: { value: 0 }, uSnowFx: { value: 0 }, uNear: { value: 0.1 }, uFar: { value: 1000 },
     uSatU: { value: 1 }, uConU: { value: 0 }, uVig: { value: 1 },
+    tStreak: { value: null }, uStreak: { value: 0 },
+    uHalation: { value: 0 }, uDirt: { value: 0 },
     uClarR: { value: new THREE.Matrix4() }, uBloomR: { value: new THREE.Matrix4() }, uRaysR: { value: new THREE.Matrix4() }, uStale: { value: new THREE.Vector3() } }, `
 uniform sampler2D tLin; uniform sampler2D tBloom; uniform sampler2D tRays; uniform sampler2D tAdapt;
 uniform float uBloom; uniform float uRays; uniform vec3 uRayCol; uniform float uUnderwater; uniform float uExposure;
@@ -695,9 +721,12 @@ uniform float uPurk; uniform float uSharp; uniform vec2 uTexel;
 uniform sampler2D tDepth; uniform sampler2D tClar; uniform float uClarity;
 uniform float uGlare; uniform float uHurt; uniform float uWetFx; uniform float uSnowFx; uniform float uNear; uniform float uFar;
 uniform float uSatU; uniform float uConU; uniform float uVig;
+uniform sampler2D tStreak; uniform float uStreak;
+uniform float uHalation; uniform float uDirt;
 uniform mat4 uClarR; uniform mat4 uBloomR; uniform mat4 uRaysR; uniform vec3 uStale;
 ${HASH}
 ${LUMA}
+float vnoise(vec2 x){ vec2 i=floor(x), f=fract(x); f=f*f*(3.0-2.0*f); return mix(mix(hash12(i),hash12(i+vec2(1.0,0.0)),f.x), mix(hash12(i+vec2(0.0,1.0)),hash12(i+vec2(1.0,1.0)),f.x), f.y); }
 ${REPROJ}
 vec3 RRTAndODTFit(vec3 v){ vec3 a = v * (v + 0.0245786) - 0.000090537; vec3 b = v * (0.983729 * v + 0.4329510) + 0.238081; return a / b; }
 vec3 acesFitted(vec3 c){
@@ -773,6 +802,18 @@ void main(){
     c *= max(0.0, 1.0 + det * uClarity * smoothstep(0.0, 0.05, lc));
   }
   c += texture2D(tBloom, buv).rgb * uBloom;
+  if (uStreak > 0.0) c += texture2D(tStreak, buv).rgb * uStreak * vec3(1.0, 0.82, 0.62);
+  if (uHalation > 0.0) {
+    vec3 hb = texture2D(tBloom, buv).rgb;
+    float hl = dot(hb, LUM);
+    c += hb * vec3(1.0, 0.42, 0.16) * uHalation * (0.45 + 0.55 * smoothstep(0.0, 0.4, hl));
+  }
+  if (uDirt > 0.0) {
+    vec2 dq = uv * vec2(2.6, 2.2);
+    float d1 = vnoise(dq * 1.3 + 4.0) * 0.55 + vnoise(dq * 3.1 + 1.7) * 0.3 + vnoise(dq * 7.3 + 9.2) * 0.15;
+    float dirt = smoothstep(0.58, 0.9, d1) * smoothstep(0.15, 0.65, length(q) * 1.25);
+    c += texture2D(tBloom, buv).rgb * dirt * uDirt * vec3(1.0, 0.82, 0.58);
+  }
   if (uRays > 0.0) c += uRayCol * texture2D(tRays, ruv).r * uRays;
   if (uFlare > 0.0) {
     float vis = texture2D(tProbe, vec2(0.5)).g * uFlare;
@@ -867,8 +908,16 @@ void main(){
   const HF = (w, h, filter) => new THREE.WebGLRenderTarget(Math.max(1, w), Math.max(1, h),
     { type: THREE.HalfFloatType, depthBuffer: false, minFilter: filter || THREE.LinearFilter, magFilter: filter || THREE.LinearFilter });
   function ensure(w, h) {
-    if (HOST.S.shadowRes !== shadowRes) {
-      shadowRT?.dispose(); shadowRT = null; shadowRes = HOST.S.shadowRes; shValid = false;
+    const req = +S.shadowRes || 0;
+    if (req !== shadowReq) {
+      shadowReq = req;
+      // "Shadow quality" now goes up to 32K in the options. WebGL's MAX_TEXTURE_SIZE is 16K on virtually every GPU
+      // (some report 32K but cannot back a 4 GB colour + depth pair in a browser), so the actual map is clamped to
+      // the hardware limit and 16K overall. shadowRes is the size actually allocated (the shader texel size uses it).
+      const maxTex = Math.min(16384, renderer.capabilities.maxTextureSize || 4096);
+      const px = Math.min(req, maxTex);
+      if (px !== req && req > 0) console.warn('[fx] shadow map ' + req + ' clamped to ' + px + ' (GPU limit)');
+      shadowRT?.dispose(); shadowRT = null; shadowRes = px; shValid = false;
       if (shadowRes) { shadowRT = new THREE.WebGLRenderTarget(shadowRes, shadowRes); shadowRT.depthTexture = new THREE.DepthTexture(shadowRes, shadowRes); }
       staticRT?.dispose(); staticRT = null; stValid = false;
     }
@@ -877,9 +926,9 @@ void main(){
       adaptRT = [HF(1, 1, THREE.NearestFilter), HF(1, 1, THREE.NearestFilter)];
       probeRT = [HF(1, 1, THREE.NearestFilter), HF(1, 1, THREE.NearestFilter)];
     }
-    const lowFx = !!HOST.S.fxLowRes;
+    const lowFx = !!S.fxLowRes;
     const key = w + 'x' + h + (lowFx ? 'q' : ''); if (key === size) return; size = key;
-    [rtCloud, rtVol, ...taaRT, rtScene, rtLin, rtLDR, rtAO1, rtAO2, rtR1, rtR2, rtSSR, rtRefr, rtGI1, rtGI2, rtDof, rtPost, rtClar1, rtClar2, ...bloomDown, ...bloomUp].forEach(t => t?.dispose());
+    [rtCloud, rtVol, ...taaRT, rtScene, rtLin, rtLDR, rtAO1, rtAO2, rtR1, rtR2, rtSSR, rtRefr, rtGI1, rtGI2, rtDof, rtPost, rtClar1, rtClar2, rtStreak1, rtStreak2, ...bloomDown, ...bloomUp].forEach(t => t?.dispose());
     rtScene = new THREE.WebGLRenderTarget(w, h, { type: THREE.HalfFloatType });
     rtScene.depthTexture = new THREE.DepthTexture(w, h);
     rtLin = HF(w, h); rtRefr = HF(w, h, THREE.NearestFilter);
@@ -894,6 +943,7 @@ void main(){
     // colour taps; ~0.41 -> 0.12 ms at 4K) and blurred with the same screen-space footprint as before (see the blur below)
     rtSSR = HF(hw, hh); rtGI1 = HF(Math.max(1, w >> 2), Math.max(1, h >> 2)); rtGI2 = HF(Math.max(1, w >> 2), Math.max(1, h >> 2)); rtDof = HF(hw, hh); rtPost = HF(w, h);
     rtClar1 = HF(rw, rh); rtClar2 = HF(rw, rh);
+    rtStreak1 = HF(rw, rh); rtStreak2 = HF(rw, rh);   // anamorphic streak: same quarter-res soft-glow budget
     taaRT = [HF(w, h), HF(w, h)]; taaFresh = true;
     havePrev = false;
     bloomAge = clarAge = 99;
@@ -929,7 +979,6 @@ void main(){
     cutPrev.copy(cutPos); cutHave = true;
   }
   function casterSig() {
-    const player = HOST.player, handSwingP = HOST.handSwingP, held = HOST.held, NET = HOST.NET;   // host data, read once per call (hot loops below)
     let s = 0;
     if (typeof player !== 'undefined' && player) {
       const P = player; s += P.pos.x * 1.3 + P.pos.y * 2.7 + P.pos.z * 0.9 + P.yaw * 5 + P.pitch * 7 + (P.animWalk || 0) * 3 + (P.sneak ? 13 : 0);
@@ -937,7 +986,6 @@ void main(){
       if (typeof held === 'function') { const h = held(); s += (h ? h.id : 0) * 0.37; }
       if (typeof avatar !== 'undefined' && avatar) s += avatar.g.visible || avatar.shadowOnly ? 17 : 0;
     }
-    if (typeof NET !== 'undefined' && NET.remote) for (const r of NET.remote.values()) s += r.pos.x + r.pos.y * 1.9 + r.pos.z * 0.8 + r.yaw + (r.walk || 0) + (r.swing || 0) + (r.heldId || 0) + (r.g.visible ? 1 : 0);
     return s.toFixed(3);
   }
   // Sticky sun direction and map centre (measured: High, moving 10 blocks/s or just standing through the day cycle, the
@@ -948,8 +996,8 @@ void main(){
   // moves the far fade-out border (72-112 blocks away) by up to that 1 block.
   const shC = new THREE.Vector3(), _shV = new THREE.Vector3(); let shCOk = false;
   function renderShadows(scene, center, lightDir) {
-    const R = HOST.S.shadowDist;
-    const stag = +HOST.S.shadowStagger || 0, stg = stag > 1 && renderer.capabilities.isWebGL2;
+    const R = S.shadowDist;
+    const stag = +S.shadowStagger || 0, stg = stag > 1 && renderer.capabilities.isWebGL2;
     // while the sun has moved less than the threshold keep aiming along the cached direction, so the camera matrix stays identical
     const cDir = stg ? stDir : shDir, sunSame = (stg ? stValid : shValid) && cDir.dot(lightDir) > 1 - (stg ? 2.5e-7 : 1e-6);
     if (sunSame) lightDir = cDir;
@@ -966,7 +1014,7 @@ void main(){
     const sig = casterSig();
     if (stg) { renderShadowsStaggered(scene, lightDir, sig, stag); return; }
     stValid = false;
-    if ((HOST.S.shadowCache ?? true) && sunSame && shAge < 240 && worldRev === shRev && sig === shSig
+    if ((S.shadowCache ?? true) && sunSame && shAge < 240 && worldRev === shRev && sig === shSig
       && shKeyM.equals(shadowCam.matrixWorldInverse)) { shAge++; RSTATS.shadowC++; RSTATS.shadow = 'cached'; return; }
     shValid = true; shAge = 0; shRev = worldRev; shSig = sig; if (lightDir !== shDir) shDir.copy(lightDir); shKeyM.copy(shadowCam.matrixWorldInverse);
     RSTATS.shadowR++; RSTATS.shadow = 'rendered';
@@ -1075,7 +1123,6 @@ void main(){
   // window can read anywhere, or a box reaching behind the camera).
   const wrV = new THREE.Vector3(), wrM = new THREE.Matrix4(), wrOut = [0, 0, 0, 0];   // result reused: read at once by the caller
   function waterRect(camera, w, h) {
-    const chunks = HOST.chunks, SEA = HOST.SEA;   // host data, read once per call (hot loops below)
     if (typeof chunks === 'undefined' || camera.position.y < (typeof SEA !== 'undefined' ? SEA : 32) + 3) return null;
     wrM.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
     let x0 = 1, y0 = 1, x1 = -1, y1 = -1, any = false;
@@ -1093,7 +1140,7 @@ void main(){
       if (x0 <= -1 && y0 <= -1 && x1 >= 1 && y1 >= 1) return null;   // already the whole screen
     }
     if (!any) return null;
-    const pad = 0.16 + 8 / Math.min(w, h);   // NDC: 2 x 0.075 refraction reach + a few pixels
+    const pad = 0.26 + 8 / Math.min(w, h);   // NDC: ~2 x 0.09 refraction + dispersion reach + a few pixels
     x0 = Math.max(-1, x0 - pad); y0 = Math.max(-1, y0 - pad); x1 = Math.min(1, x1 + pad); y1 = Math.min(1, y1 + pad);
     if (x1 <= x0 || y1 <= y0) return null;
     const px = Math.floor((x0 + 1) * 0.5 * w), py = Math.floor((y0 + 1) * 0.5 * h);
@@ -1116,8 +1163,20 @@ void main(){
   // No polygon offset: a bias would let surfaces just behind the front one shade too (crossed plant quads near their
   // intersection, torches / ladders against walls, the stacked boxes of stairs and slabs, grazing-angle floors where the
   // slope term grows), and the last one drawn would win, so the picture would change.
-  let preMat = null, preMatG = null;
-  const preOn = (w, h) => { const o = HOST.S.depthPrepass ?? 'auto'; return o === 'auto' ? w * h >= 6e5 : !!o; };
+  let preMat = null, preMatG = null, preAuto = false;
+  // "auto": the pre-pass trades extra geometry draws for less fragment overdraw, so it only pays off while the GPU is the
+  // limiter. Dynamic resolution lowers its render scale exactly when that is the case; at full scale the draw calls cost
+  // more than the overdraw they save (measured: -0.11 ms GPU, +163 draws at 1080p; at 4K it saves 0.46 ms but still adds
+  // the same 163 draws). With dynamic resolution off, keep the old resolution rule.
+  const preOn = (w, h) => {
+    const o = S.depthPrepass ?? 'auto';
+    if (o !== 'auto') return !!o;
+    if (!S.dynRes || typeof PERF === 'undefined') return w * h >= 6e5;
+    const s = PERF.scale;
+    if (s < 0.9) preAuto = true; else if (s > 0.98) preAuto = false;
+    // Full-scale 4K still profits from the overdraw saving (0.46 ms measured); 1080p does not.
+    return preAuto || w * h >= 4e6;
+  };
   const preSw = [];
   function preMats() {
     if (preMat) return;
@@ -1125,7 +1184,6 @@ void main(){
     preMat = mk(matOpaque); preMatG = mk(matOpaqueG);
   }
   function prepass(scene, camera) {
-    const chunks = HOST.chunks;   // host data, read once per call (hot loops below)
     preMats();
     const mask = camera.layers.mask;
     try {
@@ -1140,7 +1198,7 @@ void main(){
   }
   // Pre-pass self-test, once per program pair (the main chunk programs change with weather / mirrors / water settings;
   // the greedy pair joins when greedy meshing is on): 700 random overlapping triangles per material in front of the camera,
-  // at real world coordinates and over 0.3-60 blocks of depth, every material kind (waving leaves / plants, alpha-tested
+  // at real world coordinates and over 0.3-60 blocks of depth, every material kind (leaves / plants, alpha-tested
   // texels, greedy repeats), into a 128x128 target with a 32-bit float depth buffer (finer than the game's, so any depth
   // difference shows). Drawn once normally and once as pre-pass + main pass with an EQUAL test, using the very materials
   // and programs of the game; the two images must match bit for bit. The read-back is asynchronous (fence + pixel buffer,
@@ -1186,7 +1244,7 @@ void main(){
   // pair is queued for testing, together with its weather twin
   function preAllowed() {
     if (pt.broken) return false;
-    const greedy = !!HOST.S.greedyMesh, ver = matOpaque.version + ',' + matOpaqueG.version + (greedy ? 'g' : '');
+    const greedy = !!S.greedyMesh, ver = matOpaque.version + ',' + matOpaqueG.version + (greedy ? 'g' : '');
     if (ver !== pt.ver) {
       pt.ver = ver; pt.key = ptKey(matOpaque, matOpaqueG, greedy);
       if (!pt.asked.has(pt.key)) {
@@ -1280,7 +1338,7 @@ void main(){
   }
   function scenePass(scene, camera) {
     renderer.setRenderTarget(rtScene); renderer.clear();
-    const want = typeof HOST.chunks !== 'undefined' && preOn(rtScene.width, rtScene.height), use = want && preAllowed();
+    const want = typeof chunks !== 'undefined' && preOn(rtScene.width, rtScene.height), use = want && preAllowed();
     if (typeof RSTATS !== 'undefined') RSTATS.prepass = !want ? 'off' : use ? 'on' : pt.broken ? 'failed' : 'testing';
     if (use) {
       const ac = renderer.autoClear, d0 = matOpaque.depthWrite, d1 = matOpaqueG.depthWrite, f0 = matOpaque.depthFunc, f1 = matOpaqueG.depthFunc;
@@ -1319,9 +1377,9 @@ void main(){
     camera.updateMatrixWorld(); cameraCut(camera);
     // mirrors / planar sea reflection: rendered (or reused from cache) with the un-jittered projection, before TAA jitter
     if (typeof MIRROR !== 'undefined') MIRROR.prepare(camera, true);
-    chunkShared.uCaustics.value = (HOST.S.caustics ?? true) ? 1 : 0;
+    chunkShared.uCaustics.value = ((S.waterHQ ?? false) || (S.caustics ?? true)) ? 1 : 0;
     // TAA: sub-pixel Halton(2,3) jitter on the projection for this frame only (restored before returning)
-    const taaOn = HOST.S.taa ?? true;
+    const taaOn = S.taa ?? true;
     projSave.copy(camera.projectionMatrix); projInvSave.copy(camera.projectionMatrixInverse);
     if (taaOn) {
       const k = (frame % 8) + 1;
@@ -1329,7 +1387,7 @@ void main(){
       camera.projectionMatrix.premultiply(jitM); camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();
     } else taaFresh = true;
     curVP.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse); curVPInv.copy(curVP).invert();
-    const fancyWater = (HOST.S.waterFancy ?? true);
+    const fancyWater = (S.waterHQ ?? false) || (S.waterFancy ?? true);
     const halfClouds = typeof skyDome !== 'undefined' && skyDome.visible && skyMat.uniforms.uClouds.value > 0.5;
     if (halfClouds) { cloudPass(camera, w, h); skyDome.material = skyTexMat; } else cloudMaskOk = false;
     if (fancyWater) {
@@ -1362,7 +1420,7 @@ void main(){
     camera.updateMatrixWorld();
 
     // SSAO
-    const ssao = HOST.S.ssao ?? true, halfRate = !!HOST.S.fxHalfRate;
+    const ssao = S.ssao ?? true, halfRate = !!S.fxHalfRate;
     // half-rate: SSAO on even frames, SSGI and volumetrics on odd ones; the other frame reuses the previous result
     aoAge++; giAge++; volAge++;
     // noise seed of a half-rate effect: it only renders on every other frame, so step the seed per render (frame / 2) -
@@ -1372,7 +1430,7 @@ void main(){
       aoAge = 0; aoVP.copy(curVP);
       const u = U(sAO);
       u.tDepth.value = rtScene.depthTexture; u.uProj.value.copy(camera.projectionMatrix); setVP(u, camera);
-      u.uTexel.value.set(1 / w, 1 / h); u.uFrame.value = noiseSeed(8); u.uRadius.value = HOST.S.ssaoRadius ?? 0.7;
+      u.uTexel.value.set(1 / w, 1 / h); u.uFrame.value = noiseSeed(8); u.uRadius.value = S.ssaoRadius ?? 0.7;
       pass(sAO, rtAO1);
       const b = U(sAOBlur);
       b.tSrc.value = rtAO1.texture; b.uDir.value.set(1 / rtAO1.width, 0); pass(sAOBlur, rtAO2);
@@ -1381,17 +1439,17 @@ void main(){
     const time = (now / 1000) % 3600;
     // screen-space reflections (half res)
     const wet = chunkShared.uWet?.value ?? 0;
-    const ssrOn = (HOST.S.ssr ?? true) && !env.underwater;
+    const ssrOn = (S.ssr ?? true) && !env.underwater;
     if (ssrOn) {
       const r = U(sSSR);
       r.tDepth.value = rtScene.depthTexture; r.tScene.value = rtScene.texture;
       r.uProj.value.copy(camera.projectionMatrix); setVP(r, camera); r.uViewInv.value.copy(camera.matrixWorld);
-      r.uTexel.value.set(1 / w, 1 / h); r.uWet.value = wet; r.uWaterY.value = (typeof HOST.SEA !== 'undefined' ? HOST.SEA : 32) + 0.9;
+      r.uTexel.value.set(1 / w, 1 / h); r.uWet.value = wet; r.uWaveAmp.value = S.waterWaves ?? 1; r.uWaterY.value = (typeof SEA !== 'undefined' ? SEA : 32) + 0.9;
       r.uFrame.value = frame % 16; r.uTime.value = time;
       pass(sSSR, rtSSR);
     }
     // screen-space GI lite (half res, blurred)
-    const giOn = HOST.S.ssgi ?? true;
+    const giOn = S.ssgi ?? true;
     if (giOn && (!halfRate || giAge > 1 || frame % 2 === 1)) {
       giAge = 0; giVP.copy(curVP);
       const g = U(sGI);
@@ -1406,40 +1464,40 @@ void main(){
     }
     // combine -> linear HDR
     const c = U(sComb);
-    c.tSSR.value = rtSSR.texture; c.uSSR.value = ssrOn ? (HOST.S.ssrStrength ?? 1.0) : 0;
-    c.tGI.value = rtGI1.texture; c.uGI.value = giOn ? (HOST.S.ssgiStrength ?? 0.6) : 0; c.uTime.value = time;
+    c.tSSR.value = rtSSR.texture; c.uSSR.value = ssrOn ? (S.ssrStrength ?? 1.0) : 0;
+    c.tGI.value = rtGI1.texture; c.uGI.value = giOn ? (S.ssgiStrength ?? 0.6) : 0; c.uTime.value = time;
     c.tScene.value = rtScene.texture; c.tDepth.value = rtScene.depthTexture; c.tAO.value = rtAO1.texture;
-    c.uAO.value = ssao ? (HOST.S.ssaoStrength ?? 0.85) : 0;
+    c.uAO.value = ssao ? (S.ssaoStrength ?? 0.85) : 0;
     c.uProjInv.value.copy(camera.projectionMatrixInverse); c.uViewInv.value.copy(camera.matrixWorld);
     c.uLightDir.value.copy(env.lightDir);
     c.uHazeCol.value.copy(env.rayCol).multiplyScalar(Math.max(0.05, env.lightStrength));
     { const hc = chunkShared.uSkyHor.value; c.uSkyHor.value.setRGB(hc.r, hc.g, hc.b).convertSRGBToLinear(); { const sh = c.uSkyHor.value, sl = sh.r * 0.2126 + sh.g * 0.7152 + sh.b * 0.0722; sh.setRGB(Math.max(0, sl + (sh.r - sl) * 1.3) * 0.92, Math.max(0, sl + (sh.g - sl) * 1.3) * 0.97, Math.max(0, sl + (sh.b - sl) * 1.3) * 1.05); }
       // caves / enclosed spaces: no outdoor haze or height fog (sky light at the eye, smoothed)
-      let open = 1; try { const cp = camera.position; open = typeof softSky === 'function' ? softSky(Math.floor(cp.x), Math.floor(cp.y), Math.floor(cp.z)) : (HOST.skyAt(Math.floor(cp.x), Math.floor(cp.y), Math.floor(cp.z)) ? 1 : 0); if (typeof HOST.heightAt === 'function' && cp.y > HOST.heightAt(Math.floor(cp.x), Math.floor(cp.z)) - 1) open = 1; } catch (e) {}
+      let open = 1; try { const cp = camera.position; open = typeof softSky === 'function' ? softSky(Math.floor(cp.x), Math.floor(cp.y), Math.floor(cp.z)) : (skyAt(Math.floor(cp.x), Math.floor(cp.y), Math.floor(cp.z)) ? 1 : 0); if (typeof heightAt === 'function' && cp.y > heightAt(Math.floor(cp.x), Math.floor(cp.z)) - 1) open = 1; } catch (e) {}
       openS += ((+open || 0) - openS) * Math.min(1, dt * 2); c.uOpen.value = Math.max(0, Math.min(1, openS)); }
-    c.uHaze.value = HOST.S.haze ?? 0.6; c.uUnderwater.value = env.underwater ? 1 : 0;
-    { const fy = (typeof HOST.SEA !== 'undefined' ? HOST.SEA : 32) + (HOST.S.fogHeight ?? 6);
-      c.uFog.value = HOST.S.fog ?? 0.35; c.uFogY.value = fy;
+    c.uHaze.value = S.haze ?? 0.6; c.uUnderwater.value = env.underwater ? 1 : 0;
+    { const fy = (typeof SEA !== 'undefined' ? SEA : 32) + (S.fogHeight ?? 6);
+      c.uFog.value = S.fog ?? 0.35; c.uFogY.value = fy;
       c.uFogH.value = Math.exp(-Math.min(200, Math.max(0, camera.position.y - fy)) * 0.08);
       const n = camera.near, fa = camera.far; c.uLin.value.set(n + fa, fa - n, 2 * n * fa); }
-    c.uVol.value = (HOST.S.volumetric ?? true) ? 1 : 0; c.uShadowOn.value = chunkShared.uShadowOn.value;
+    c.uVol.value = (S.volumetric ?? true) ? 1 : 0; c.uShadowOn.value = chunkShared.uShadowOn.value;
     // volumetrics in their own half-res pass when "low-res" or "half-rate" effects are on
-    const volSep = c.uVol.value > 0 && c.uShadowOn.value > 0.5 && (HOST.S.fog ?? 0.35) > 0 && !env.underwater && (HOST.S.fxLowRes || halfRate) && shadowRT;
+    const volSep = c.uVol.value > 0 && c.uShadowOn.value > 0.5 && (S.fog ?? 0.35) > 0 && !env.underwater && (S.fxLowRes || halfRate) && shadowRT;
     c.uVolTex.value = volSep ? 1 : 0; c.tVolT.value = rtVol.texture;
     if (volSep && (!halfRate || volAge > 1 || frame % 2 === 1)) {
       volAge = 0; volVP.copy(curVP);
       const vu = U(sVol);
       vu.tDepth.value = rtScene.depthTexture; vu.tShadow.value = shadowRT.depthTexture; vu.uShadowMat.value.copy(chunkShared.uShadowMat.value);
       vu.uProjInv.value.copy(camera.projectionMatrixInverse); vu.uViewInv.value.copy(camera.matrixWorld);
-      vu.uFogY.value = (typeof HOST.SEA !== 'undefined' ? HOST.SEA : 32) + (HOST.S.fogHeight ?? 6); vu.uFrame.value = noiseSeed(16);
+      vu.uFogY.value = (typeof SEA !== 'undefined' ? SEA : 32) + (S.fogHeight ?? 6); vu.uFrame.value = noiseSeed(16);
       pass(sVol, rtVol);
     }
     c.tShadow.value = shadowRT ? shadowRT.depthTexture : null; c.uShadowMat.value.copy(chunkShared.uShadowMat.value); c.uFrame.value = frame % 16;
-    const Wx = typeof HOST.WEATHER !== 'undefined' ? HOST.WEATHER : null, sunK = env.isSun ? Math.min(1, env.lightStrength * 2) : 0;
+    const Wx = typeof WEATHER !== 'undefined' ? WEATHER : null, sunK = env.isSun ? Math.min(1, env.lightStrength * 2) : 0;
     c.uProj.value.copy(camera.projectionMatrix); c.uViewMat.value.copy(camera.matrixWorldInverse);
-    c.uCloudSh.value = (HOST.S.cloudShadows ?? true) && HOST.S.clouds !== false ? sunK : 0;
+    c.uCloudSh.value = (S.cloudShadows ?? true) && S.clouds !== false ? sunK : 0;
     c.uCover.value = Math.max(0.3, Math.min(0.9, 0.35 + (+(Wx?.cloudCover) || 0) * 0.55)); c.uDrift.value = time;
-    c.uContact.value = (HOST.S.contactShadows ?? true) ? sunK : 0;
+    c.uContact.value = (S.contactShadows ?? true) ? sunK : 0;
     c.uStale.value.set(ssao ? reproj(aoVP, c.uAOR.value) : 0, giOn ? reproj(giVP, c.uGIR.value) : 0, volSep ? reproj(volVP, c.uVolR.value) : 0);
     pass(sComb, rtLin);
     let hdr = rtLin;
@@ -1465,19 +1523,21 @@ void main(){
       pass(sProbe, next); probeIdx = 1 - probeIdx;
     }
     // depth of field + camera motion blur
-    const dofOn = (HOST.S.dof ?? false) && !env.underwater, mbOn = HOST.S.motionBlur ?? false;
+    const dofOn = (S.dof ?? false) && !env.underwater, mbOn = S.motionBlur ?? false;
     let linTex = hdr.texture;
     if (dofOn || (mbOn && havePrev)) {
       if (dofOn) {
         const d = U(sDof); d.tSrc.value = hdr.texture; d.tDepth.value = rtScene.depthTexture; d.tProbe.value = probeRT[probeIdx].texture;
         setVP(d, camera); d.uTexel.value.set(1 / rtDof.width, 1 / rtDof.height);
+        d.uFocus.value = +S.dofFocus || 0; d.uBokeh.value = S.bokehShape === 'hex' ? 1 : S.bokehShape === 'star' ? 2 : 0; d.uBoost.value = S.bokehBoost ?? 1;
         pass(sDof, rtDof);
       }
       const po = U(sPost);
       po.tSrc.value = hdr.texture; po.tDof.value = rtDof.texture; po.tDepth.value = rtScene.depthTexture; po.tProbe.value = probeRT[probeIdx].texture;
       po.uProjInv.value.copy(camera.projectionMatrixInverse); setVP(po, camera); po.uViewInv.value.copy(camera.matrixWorld); po.uPrevVP.value.copy(prevVP);
-      po.uDof.value = dofOn ? (HOST.S.dofStrength ?? 1.0) : 0;
-      po.uMB.value = mbOn && havePrev ? (HOST.S.motionBlurStrength ?? 0.5) * Math.min(2, (1 / 60) / Math.max(dt, 1e-3)) : 0;
+      po.uFocus.value = +S.dofFocus || 0;
+      po.uDof.value = dofOn ? (S.dofStrength ?? 1.0) : 0;
+      po.uMB.value = mbOn && havePrev ? (S.motionBlurStrength ?? 0.5) * Math.min(2, (1 / 60) / Math.max(dt, 1e-3)) : 0;
       po.uFrame.value = frame % 64;
       pass(sPost, rtPost); linTex = rtPost.texture;
     }
@@ -1485,7 +1545,7 @@ void main(){
     // clarity: half-res separable blur of the HDR image. Rebuilt every frame, also on half-rate presets: it and bloom cover the
     // sky too, and where something enters the view (screen edge, a close block sliding past) a reused copy has nothing to
     // reproject from - bright sky glow / blur showed on the newcomer for a frame. Both are cheap (~0.1 ms together at 4K).
-    const clarity = HOST.S.clarity ?? 0.3;
+    const clarity = S.clarity ?? 0.3;
     clarAge++;
     if (clarity > 0) {
       clarAge = 0; clarVP.copy(curVP);
@@ -1494,12 +1554,12 @@ void main(){
       b.tSrc.value = rtClar1.texture; b.uDir.value.set(0, 2 / h); pass(sBlur, rtClar2);
     }
     // bloom mip chain (a wide, soft glow), every frame - see clarity above
-    const bloomOn = HOST.S.bloom && bloomDown.length > 1;
+    const bloomOn = S.bloom && bloomDown.length > 1;
     bloomAge++;
     if (bloomOn) {
       bloomAge = 0; bloomVP.copy(curVP);
       const p = U(sPre); p.tSrc.value = hdr.texture; p.uTexel.value.set(1 / w, 1 / h);
-      p.uThresh.value = HOST.S.bloomThreshold ?? 1.0; p.uKnee.value = 0.5;
+      p.uThresh.value = S.bloomThreshold ?? 1.0; p.uKnee.value = 0.5;
       pass(sPre, bloomDown[0]);
       const d = U(sDown);
       for (let i = 1; i < bloomDown.length; i++) {
@@ -1513,10 +1573,15 @@ void main(){
         up.uTexel.value.set(0.5 / src.width, 0.5 / src.height); up.uScatter.value = 0.7;
         pass(sUp, bloomUp[i]); src = bloomUp[i];
       }
+      if (S.anamorphic !== false && rtStreak1) {
+        const st = U(sStreak);
+        st.tSrc.value = bloomUp[0].texture; st.uDir.value.set(3 / rtStreak1.width, 0); pass(sStreak, rtStreak1);
+        st.tSrc.value = rtStreak1.texture; st.uDir.value.set(6 / rtStreak2.width, 0); pass(sStreak, rtStreak2);
+      }
     }
 
     // god rays
-    const rays = HOST.S.godrays && !env.noSun && facing > 0 && !env.underwater ? Math.min(1, facing * 1.5) * (env.isSun ? 0.9 : 0.35) : 0;
+    const rays = S.godrays && !env.noSun && facing > 0 && !env.underwater ? Math.min(1, facing * 1.5) * (env.isSun ? 0.9 : 0.35) : 0;
     if (rays > 0) {
       if ((raysAge++ & 1) === 0) {   // 30 Hz is plenty for a soft screen-space glow
         raysVP.copy(curVP);
@@ -1530,7 +1595,7 @@ void main(){
     } else raysAge = 0;
 
     // auto exposure
-    const auto = HOST.S.autoExposure ?? true;
+    const auto = S.autoExposure ?? true;
     if (auto && (expAge++ % 3 === 0 || adaptFresh)) {   // exposure adapts over seconds: 20 Hz is indistinguishable
       const l = U(sLum); l.tSrc.value = hdr.texture; l.uTexel.value.set(1 / w, 1 / h); pass(sLum, lumRT[0]);
       const rd = U(sRed);
@@ -1543,31 +1608,35 @@ void main(){
     } else if (!auto) adaptFresh = true;
 
     const f = U(sFinal);
-    f.tLin.value = linTex; f.tBloom.value = bloomOn ? bloomUp[0].texture : rtLin.texture; f.uBloom.value = bloomOn ? (HOST.S.bloomStrength ?? 0.5) : 0;
+    f.tLin.value = linTex; f.tBloom.value = bloomOn ? bloomUp[0].texture : rtLin.texture; f.uBloom.value = bloomOn ? (S.bloomStrength ?? 0.5) : 0;
+    f.tStreak.value = bloomOn && rtStreak2 ? rtStreak2.texture : rtLin.texture;
+    f.uStreak.value = bloomOn && S.anamorphic !== false ? (S.anamorphicStrength ?? 0.28) : 0;
+    f.uHalation.value = bloomOn && (S.halation ?? true) ? (S.halationStrength ?? 0.32) : 0;
+    f.uDirt.value = bloomOn && (S.lensDirt ?? true) ? (S.lensDirtStrength ?? 0.5) : 0;
     f.tRays.value = rtR1.texture; f.uRays.value = rays * 1.2; f.uRayCol.value.copy(env.rayCol);
     f.tAdapt.value = adaptRT[adaptIdx].texture; f.uAuto.value = auto ? 1 : 0;
-    f.uUnderwater.value = env.underwater ? 1 : 0; const W = typeof HOST.WEATHER !== 'undefined' ? HOST.WEATHER : null;
+    f.uUnderwater.value = env.underwater ? 1 : 0; const W = typeof WEATHER !== 'undefined' ? WEATHER : null;
     const flash = Math.max(0, Math.min(1, +(W?.flash) || 0)), rain = Math.max(0, Math.min(1, +(W?.rain) || 0));
-    f.uExposure.value = (HOST.S.exposure ?? 1.35) * (1 + flash * 2.5);
-    f.tProbe.value = probeRT[probeIdx].texture; f.uFlare.value = (HOST.S.lensFlare ?? true) && sunOn ? (env.isSun ? 1 : 0.3) * Math.min(1, facing * 2) : 0;
+    f.uExposure.value = (S.exposure ?? 1.35) * (1 + flash * 2.5);
+    f.tProbe.value = probeRT[probeIdx].texture; f.uFlare.value = (S.lensFlare ?? true) && sunOn ? (env.isSun ? 1 : 0.3) * Math.min(1, facing * 2) : 0;
     f.uSunPos.value.set(sunUV[0], sunUV[1]); f.uAspect.value = w / h;
-    f.uRain.value = (HOST.S.lensDrops ?? true) && !env.underwater ? rain : 0; f.uTime.value = time;
-    f.uCA.value = (HOST.S.chromatic ?? true) ? 1 : 0; f.uGrain.value = (HOST.S.grain ?? true) ? 1 : 0; f.uFrame.value = frame;
-    const fxaa = (HOST.S.fxaa ?? true) && !taaOn;
-    const tmMap = { aces: 0, agx: 1, filmic: 2 }; f.uTonemap.value = tmMap[HOST.S.tonemap ?? 'agx'] ?? 1;
-    const gr = GRADES[HOST.S.grade ?? 'natural'] || GRADES.natural;
+    f.uRain.value = (S.lensDrops ?? true) && !env.underwater ? rain : 0; f.uTime.value = time;
+    f.uCA.value = (S.chromatic ?? true) ? 1 : 0; f.uGrain.value = (S.grain ?? true) ? 1 : 0; f.uFrame.value = frame;
+    const fxaa = (S.fxaa ?? true) && !taaOn;
+    const tmMap = { aces: 0, agx: 1, filmic: 2 }; f.uTonemap.value = tmMap[S.tonemap ?? 'agx'] ?? 1;
+    const gr = GRADES[S.grade ?? 'natural'] || GRADES.natural;
     f.uTintLo.value.fromArray(gr.lo); f.uTintHi.value.fromArray(gr.hi); f.uSat.value = gr.sat; f.uCon.value = gr.con; f.uLift.value = gr.lift;
-    f.uSatU.value = HOST.S.saturation ?? 1; f.uConU.value = HOST.S.contrast ?? 0; f.uVig.value = HOST.S.vignette ?? 1;
+    f.uSatU.value = S.saturation ?? 1; f.uConU.value = S.contrast ?? 0; f.uVig.value = S.vignette ?? 1;
     const night = env.underwater || env.noSun ? 0 : env.isSun ? Math.max(0, Math.min(1, 1 - env.lightStrength * 4)) : 1;
-    f.uPurk.value = (HOST.S.purkinje ?? true) ? night * (HOST.S.purkinjeStrength ?? 0.7) : 0;
-    f.uSharp.value = taaOn ? (HOST.S.taaSharpen ?? 0.25) : 0; f.uTexel.value.set(1 / w, 1 / h);
+    f.uPurk.value = (S.purkinje ?? true) ? night * (S.purkinjeStrength ?? 0.7) : 0;
+    f.uSharp.value = taaOn ? (S.taaSharpen ?? 0.25) : 0; f.uTexel.value.set(1 / w, 1 / h);
     f.tDepth.value = rtScene.depthTexture; f.tClar.value = rtClar2.texture; f.uClarity.value = clarity > 0 ? clarity : 0;
     f.uStale.value.set(clarity > 0 ? reproj(clarVP, f.uClarR.value) : 0, bloomOn ? reproj(bloomVP, f.uBloomR.value) : 0, rays > 0 ? reproj(raysVP, f.uRaysR.value) : 0);
     f.uNear.value = camera.near; f.uFar.value = camera.far;
     const sunHi = env.isSun ? Math.max(0, Math.min(1, (env.lightDir.y - 0.5) * 2.5)) * Math.min(1, env.lightStrength * 1.5) : 0;
-    f.uGlare.value = (HOST.S.sunGlare ?? true) && sunOn && env.isSun ? Math.min(1, facing * 1.5) * Math.min(1, env.lightStrength * 2) : 0;
-    const P = typeof HOST.player !== 'undefined' ? HOST.player : null;
-    f.uHurt.value = (HOST.S.hurtPulse ?? true) && P ? Math.max(0, Math.min(1, (+P.hurtFlash || 0) / 0.35)) : 0;
+    f.uGlare.value = (S.sunGlare ?? true) && sunOn && env.isSun ? Math.min(1, facing * 1.5) * Math.min(1, env.lightStrength * 2) : 0;
+    const P = typeof player !== 'undefined' ? player : null;
+    f.uHurt.value = (S.hurtPulse ?? true) && P ? Math.max(0, Math.min(1, (+P.hurtFlash || 0) / 0.35)) : 0;
     f.uWetFx.value = env.underwater ? 0 : rain * 0.8;
     f.uSnowFx.value = env.underwater ? 0 : Math.max(0, Math.min(1, +(W?.snow) || 0)) * sunHi;
     // FXAA is only used when TAA is off; otherwise the pass would just copy the frame to the screen again

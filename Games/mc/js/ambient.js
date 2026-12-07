@@ -1,10 +1,10 @@
 'use strict';
 // ================= AMBIENT LIFE & SOUND =================
 // Fireflies, butterflies, falling leaves, motes, cave drips, bird flocks, bats,
-// plus procedural WebAudio soundscape (wind, birds, crickets, water, cave rumble, reverb).
+// plus procedural WebAudio soundscape (birds, crickets, water, cave rumble, reverb).
 const AMBIENT = (() => {
   const MAXP = 384;
-  const on = () => HOST.S.ambient !== false;
+  const on = () => S.ambient !== false;
   // ---------- point particles ----------
   const pPos = new Float32Array(MAXP * 3), pCol = new Float32Array(MAXP * 4), pSize = new Float32Array(MAXP), pRot = new Float32Array(MAXP);
   const P = []; // {type, x,y,z, vx,vy,vz, age, life, seed, alive}
@@ -66,16 +66,15 @@ const AMBIENT = (() => {
   function attach() { if (!added && typeof scene !== 'undefined') { scene.add(points); scene.add(wings); added = true; } }
 
   // ---------- world sampling (throttled) ----------
-  const ID = k => (HOST.BL[k] ?? -1);
+  const ID = k => (BL[k] ?? -1);
   const cand = { flowers: [], grass: [], leaves: [], water: [] }; // flat [x,y,z,...] arrays, reused
   const env = { leaves: 0, flowers: 0, water: 0, waterDist: 99, underground: 0, enclosed: 0, altitude: 0, ceil: -1 };
   let scanT = 0;
   function topY(x, z) {
-    const c = HOST.chunks.get(HOST.ck(x >> 4, z >> 4)); if (!c) return -1;
-    return c.hm[(z & 15) * HOST.CS + (x & 15)];
+    const c = chunks.get(ck(x >> 4, z >> 4)); if (!c) return -1;
+    return c.hm[(z & 15) * CS + (x & 15)];
   }
   function scan(px, py, pz) {
-    const getBlock = HOST.getBlock, skyAt = HOST.skyAt, B = HOST.B, SEA = HOST.SEA;   // host data, read once per call (hot loops below)
     cand.flowers.length = cand.grass.length = cand.leaves.length = cand.water.length = 0;
     const F1 = ID('flower_red'), F2 = ID('flower_yellow'), TG = ID('tall_grass'), GR = ID('grass'), L1 = ID('leaves'), L2 = ID('spruce_leaves'), WA = ID('water');
     let wd = 99;
@@ -125,7 +124,6 @@ const AMBIENT = (() => {
   }
   function spawnTick(dt, px, py, pz) {
     // fish jumping out of nearby water
-    const dayLight = HOST.dayLight, getBlock = HOST.getBlock, WEATHER = HOST.WEATHER, B = HOST.B;   // host data, read once per call (hot loops below)
     if (env.underground < 0.5 && cand.water.length && dayLight > 0.2 && Math.random() < dt * 0.07 * env.water) {
       const j = pick(cand.water), x = cand.water[j] + 0.5, y = cand.water[j + 1] + 0.9, z = cand.water[j + 2] + 0.5;
       if (!getBlock(cand.water[j], cand.water[j + 1] + 1, cand.water[j + 2])) {
@@ -170,12 +168,11 @@ const AMBIENT = (() => {
       for (let s = 0; s < 16; s++, y++) { const b = getBlock(x, y + 1, z); if (b && !(B[b] && (B[b].transp || B[b].liquid))) { spawn(3, x + 0.2 + Math.random() * 0.6, y + 0.95, z + 0.2 + Math.random() * 0.6, 6); break; } }
     }
   }
-  function isSolidAt(x, y, z) { const b = HOST.getBlock(Math.floor(x), Math.floor(y), Math.floor(z)); return b && !(HOST.B[b] && (HOST.B[b].transp && !HOST.B[b].leaves)) ? b : 0; }
+  function isSolidAt(x, y, z) { const b = getBlock(Math.floor(x), Math.floor(y), Math.floor(z)); return b && !(B[b] && (B[b].transp && !B[b].leaves)) ? b : 0; }
 
   function updateParticles(dt, t, px, py, pz) {
-    const WEATHER = HOST.WEATHER, dayLight = HOST.dayLight, getBlock = HOST.getBlock;   // host data, read once per call (hot loops below)
     count.fill(0);
-    const wx = WEATHER.wind.x * (1 + 2 * WEATHER.thunder), wz = WEATHER.wind.y * (1 + 2 * WEATHER.thunder);
+    const wx = 0, wz = 0;
     const sun = Math.max(0, Math.min(1, (dayLight - 0.3) / 0.5));
     for (let i = 0; i < MAXP; i++) {
       const p = P[i], o3 = i * 3, o4 = i * 4;
@@ -198,7 +195,7 @@ const AMBIENT = (() => {
           pCol[o4] = 0.75 * e; pCol[o4 + 1] = 1.0 * e; pCol[o4 + 2] = 0.25 * e; pCol[o4 + 3] = Math.min(1, 0.25 + pulse) * fade;
           pSize[i] = 0.09 + 0.07 * pulse; pRot[i] = 0; break;
         }
-        case 1: { // leaf: flutter down, drift with wind
+        case 1: { // leaf: flutter down
           if (isSolidAt(p.x, p.y - 0.05, p.z)) { p.vx *= 0.8; p.vz *= 0.8; p.vy = 0; if (p.life - p.age > 2) p.life = p.age + 2; }
           else {
             const sw = Math.sin(a * 2.3 + s);
@@ -239,7 +236,7 @@ const AMBIENT = (() => {
           pCol[o4] = 0.72 * l; pCol[o4 + 1] = 0.78 * l; pCol[o4 + 2] = 0.84 * l; pCol[o4 + 3] = 1;
           pSize[i] = -0.3; pRot[i] = Math.atan2(p.vy, 1.3) + 1.5708; break;
         }
-        case 6: { // mist bank: big soft sprite drifting slowly with the wind
+        case 6: { // mist bank: big soft sprite drifting slowly
           p.x += wx * 0.3 * dt; p.z += wz * 0.3 * dt; p.y += Math.sin(t * 0.2 + s) * 0.03 * dt;
           const l = 0.12 + 0.8 * dayLight;
           pCol[o4] = 0.86 * l; pCol[o4 + 1] = 0.88 * l; pCol[o4 + 2] = 0.92 * l;
@@ -255,15 +252,20 @@ const AMBIENT = (() => {
 
   // ---------- winged creatures ----------
   const flocks = [{ cx: 0, cz: 0, ang: 0, r: 30, h: 0 }, { cx: 0, cz: 0, ang: 3, r: 22, h: 0 }];
+  const _wingWant = [0, 0, 0], _wingHave = [0, 0, 0];   // reused: updateWings runs every frame
+  const _wingPool = [], BIRD_COL = [0.08, 0.08, 0.1], NIGHT_COL = [0.12, 0.09, 0.08];   // pooled creatures: spawn/despawn is routine
+  const killWing = i => { _wingPool.push(W[i]); W.splice(i, 1); };
   function updateWings(dt, t, px, py, pz) {
-    const day = Math.max(0, Math.min(1, (HOST.dayLight - 0.4) / 0.4)), night = 1 - Math.max(0, Math.min(1, (HOST.dayLight - 0.2) / 0.3));
-    const clear = 1 - Math.max(HOST.WEATHER.rain, HOST.WEATHER.snow * 0.7);
+    const day = Math.max(0, Math.min(1, (dayLight - 0.4) / 0.4)), night = 1 - Math.max(0, Math.min(1, (dayLight - 0.2) / 0.3));
+    const clear = 1 - Math.max(WEATHER.rain, WEATHER.snow * 0.7);
     // targets
-    const want = [Math.round(8 * day * clear * env.flowers * (1 - env.underground)), Math.round(14 * day * clear * (1 - env.underground)), Math.round(6 * night * Math.max(env.underground, 0.25 * (1 - env.underground) * (cand.leaves.length ? 1 : 0)))];
-    const have = [0, 0, 0];
+    const want = _wingWant, have = _wingHave; have[0] = have[1] = have[2] = 0;
+    want[0] = Math.round(8 * day * clear * env.flowers * (1 - env.underground));
+    want[1] = Math.round(14 * day * clear * (1 - env.underground));
+    want[2] = Math.round(6 * night * Math.max(env.underground, 0.25 * (1 - env.underground) * (cand.leaves.length ? 1 : 0)));
     for (let i = W.length - 1; i >= 0; i--) {
       const w = W[i]; const dx = w.x - px, dz = w.z - pz;
-      if (dx * dx + dz * dz > (w.kind === 1 ? 140 * 140 : 40 * 40)) { W.splice(i, 1); continue; }
+      if (dx * dx + dz * dz > (w.kind === 1 ? 140 * 140 : 40 * 40)) { killWing(i); continue; }
       have[w.kind]++;
     }
     for (let k = 0; k < 3; k++) {
@@ -271,15 +273,19 @@ const AMBIENT = (() => {
       if (have[k] < want[k] && W.length < MAXW && Math.random() < dt * (k === 1 ? 3 : 1)) {
         let x, y, z;
         if (k === 0) { const j = pick(cand.flowers); if (j < 0) continue; x = cand.flowers[j] + 0.5; y = cand.flowers[j + 1] + 1; z = cand.flowers[j + 2] + 0.5; }
-        else if (k === 1) { const f = flocks[W.length % 2]; x = px + (Math.random() - 0.5) * 80; y = Math.max(py + 28, HOST.SEA + 50) + Math.random() * 8; z = pz + (Math.random() - 0.5) * 80; }
+        else if (k === 1) { const f = flocks[W.length % 2]; x = px + (Math.random() - 0.5) * 80; y = Math.max(py + 28, SEA + 50) + Math.random() * 8; z = pz + (Math.random() - 0.5) * 80; }
         else { x = px + (Math.random() - 0.5) * 16; y = py + 2 + Math.random() * 2; z = pz + (Math.random() - 0.5) * 16; if (isSolidAt(x, y, z)) continue; }
-        const c = k === 0 ? BFLY_COLS[Math.random() * BFLY_COLS.length | 0] : k === 1 ? [0.08, 0.08, 0.1] : [0.12, 0.09, 0.08];
-        W.push({ kind: k, x, y, z, vx: 0, vy: 0, vz: 0, phase: Math.random() * 6, tx: x, ty: y, tz: z, col: c, t: 0, flock: W.length % 2, leaving: 0 });
+        const c = k === 0 ? BFLY_COLS[Math.random() * BFLY_COLS.length | 0] : k === 1 ? BIRD_COL : NIGHT_COL;
+        let nw = _wingPool.pop();
+        if (!nw) nw = {};
+        nw.kind = k; nw.x = x; nw.y = y; nw.z = z; nw.vx = 0; nw.vy = 0; nw.vz = 0; nw.phase = Math.random() * 6;
+        nw.tx = x; nw.ty = y; nw.tz = z; nw.col = c; nw.t = 0; nw.flock = W.length % 2; nw.leaving = 0;
+        W.push(nw);
       }
     }
-    for (const f of flocks) { f.ang += dt * 0.12 * (f.r > 25 ? 1 : -1.3); f.cx += (px - f.cx) * dt * 0.05; f.cz += (pz - f.cz) * dt * 0.05; f.h = Math.max(py + 26, HOST.SEA + 48); }
+    for (const f of flocks) { f.ang += dt * 0.12 * (f.r > 25 ? 1 : -1.3); f.cx += (px - f.cx) * dt * 0.05; f.cz += (pz - f.cz) * dt * 0.05; f.h = Math.max(py + 26, SEA + 48); }
     let n = 0;
-    const lum = 0.25 + 0.75 * HOST.dayLight;
+    const lum = 0.25 + 0.75 * dayLight;
     for (let i = W.length - 1; i >= 0; i--) {
       const w = W[i]; w.t += dt;
       let spd, flap, flapRate, size;
@@ -291,7 +297,7 @@ const AMBIENT = (() => {
         w.vx += (dx * 0.8 + Math.sin(w.t * 7.1 + w.phase) * 1.5 - w.vx) * dt * 2; w.vy += (dy * 1.2 - w.vy) * dt * 3; w.vz += (dz * 0.8 + Math.cos(w.t * 6.3 + w.phase) * 1.5 - w.vz) * dt * 2;
         const m = Math.hypot(w.vx, w.vy, w.vz); if (m > 2.2) { w.vx *= 2.2 / m; w.vy *= 2.2 / m; w.vz *= 2.2 / m; }
         flap = 1.2; flapRate = 16; size = 0.22;
-        if (w.leaving && w.t > 2.5) { W.splice(i, 1); continue; }
+        if (w.leaving && w.t > 2.5) { killWing(i); continue; }
       } else if (w.kind === 1) { // birds: boids around an orbiting flock anchor
         const f = flocks[w.flock];
         const ax = f.cx + Math.cos(f.ang) * f.r, az = f.cz + Math.sin(f.ang) * f.r;
@@ -299,13 +305,13 @@ const AMBIENT = (() => {
         for (const o of W) { if (o === w || o.kind !== 1) continue; const dx = o.x - w.x, dy = o.y - w.y, dz = o.z - w.z, d2 = dx * dx + dy * dy + dz * dz;
           if (d2 < 100) { nb++; cx += o.x; cy += o.y; cz += o.z; ax2 += o.vx; ay2 += o.vy; az2 += o.vz; if (d2 < 4) { sx -= dx / (d2 + 0.1); sy -= dy / (d2 + 0.1); sz -= dz / (d2 + 0.1); } } }
         let fx = (ax - w.x) * 0.08, fy = (f.h + Math.sin(w.t * 0.3 + w.phase) * 3 - w.y) * 0.3, fz = (az - w.z) * 0.08;
-        if (w.leaving) { fy += 6; fx += w.vx; fz += w.vz; if (w.y > f.h + 50) { W.splice(i, 1); continue; } }
+        if (w.leaving) { fy += 6; fx += w.vx; fz += w.vz; if (w.y > f.h + 50) { killWing(i); continue; } }
         if (nb) { fx += (cx / nb - w.x) * 0.3 + (ax2 / nb - w.vx) * 0.5 + sx * 2; fy += (cy / nb - w.y) * 0.3 + (ay2 / nb - w.vy) * 0.5 + sy * 2; fz += (cz / nb - w.z) * 0.3 + (az2 / nb - w.vz) * 0.5 + sz * 2; }
         w.vx += fx * dt; w.vy += fy * dt; w.vz += fz * dt;
         const m = Math.hypot(w.vx, w.vy, w.vz), ms = Math.max(4, Math.min(9, m)); if (m > 0.01) { w.vx *= ms / m; w.vy *= ms / m * 0.6; w.vz *= ms / m; }
         const glide = Math.sin(w.t * 0.8 + w.phase) > 0.3; flap = glide ? 0.15 : 0.9; flapRate = 9; size = 0.7;
       } else { // bats: erratic
-        if (w.t > 0.4 + Math.random()) { w.t = 0; w.tx = px + (Math.random() - 0.5) * 14; w.ty = py + 1.5 + Math.random() * 3; w.tz = pz + (Math.random() - 0.5) * 14; if (w.leaving) { W.splice(i, 1); continue; } }
+        if (w.t > 0.4 + Math.random()) { w.t = 0; w.tx = px + (Math.random() - 0.5) * 14; w.ty = py + 1.5 + Math.random() * 3; w.tz = pz + (Math.random() - 0.5) * 14; if (w.leaving) { killWing(i); continue; } }
         w.vx += ((w.tx - w.x) * 2 - w.vx) * dt * 3; w.vy += ((w.ty - w.y) * 2 - w.vy) * dt * 3; w.vz += ((w.tz - w.z) * 2 - w.vz) * dt * 3;
         if (isSolidAt(w.x + w.vx * 0.1, w.y + w.vy * 0.1, w.z + w.vz * 0.1)) { w.vx *= -0.5; w.vy *= -0.5; w.vz *= -0.5; }
         flap = 1.1; flapRate = 22; size = 0.4;
@@ -325,48 +331,71 @@ const AMBIENT = (() => {
   // ---------- audio ----------
   let A = null;
   function noiseBuf(sec, brown) {
-    const len = HOST.AC.sampleRate * sec | 0, buf = HOST.AC.createBuffer(1, len, HOST.AC.sampleRate), d = buf.getChannelData(0);
+    const len = AC.sampleRate * sec | 0, buf = AC.createBuffer(1, len, AC.sampleRate), d = buf.getChannelData(0);
     let last = 0; for (let i = 0; i < len; i++) { const w = Math.random() * 2 - 1; if (brown) { last = (last + 0.02 * w) / 1.02; d[i] = last * 3.5; } else d[i] = w; }
     return buf;
   }
-  function loop(buf, type, freq, q) {
-    const src = HOST.AC.createBufferSource(); src.buffer = buf; src.loop = true;
-    const f = HOST.AC.createBiquadFilter(); f.type = type; f.frequency.value = freq; f.Q.value = q;
-    const g = HOST.AC.createGain(); g.gain.value = 0;
-    src.connect(f); f.connect(g); src.start(0, Math.random() * buf.duration);
-    return { src, f, g };
+  function loop(buf, type, freq, q, spread) {
+    const g = AC.createGain(); g.gain.value = 0;
+    const fs = [], srcs = [];
+    const sides = spread ? [-spread, spread] : [0];
+    for (const pan of sides) {
+      const src = AC.createBufferSource(); src.buffer = buf; src.loop = true;
+      const f = AC.createBiquadFilter(); f.type = type; f.frequency.value = freq; f.Q.value = q;
+      src.connect(f);
+      let out = f;
+      if (pan && AC.createStereoPanner) { const p = AC.createStereoPanner(); p.pan.value = pan; f.connect(p); out = p; }
+      out.connect(g);
+      src.start(0, Math.random() * buf.duration);       // off-phase starts decorrelate the two sides
+      fs.push(f); srcs.push(src);
+    }
+    return { src: srcs[0], f: fs[0], f2: fs[1], g };
   }
+  // ramp the (one or two) filters behind a stereo loop together
+  const rampF = (node, v, tc) => { if (node.f) ramp(node.f.frequency, v, tc); if (node.f2) ramp(node.f2.frequency, v, tc); };
   function initAudioGraph() {
-    if (A || typeof HOST.AC === 'undefined' || !HOST.AC) return;
-    const master = HOST.AC.createGain(); master.gain.value = 0; master.connect(HOST.AC.destination);
+    if (A || typeof AC === 'undefined' || !AC) return;
+    const master = AC.createGain(); master.gain.value = 0; master.connect(AC.destination);
     // generated impulse response: exponentially decaying stereo noise
-    const irLen = HOST.AC.sampleRate * 2.8 | 0, ir = HOST.AC.createBuffer(2, irLen, HOST.AC.sampleRate);
+    const irLen = AC.sampleRate * 2.8 | 0, ir = AC.createBuffer(2, irLen, AC.sampleRate);
     for (let c = 0; c < 2; c++) { const d = ir.getChannelData(c); for (let i = 0; i < irLen; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / irLen, 3.2) * (i < 40 ? i / 40 : 1); }
-    const conv = HOST.AC.createConvolver(); conv.buffer = ir;
-    const wet = HOST.AC.createGain(); wet.gain.value = 0.15; const dry = HOST.AC.createGain(); dry.gain.value = 1;
-    const bus = HOST.AC.createGain(); bus.connect(dry); bus.connect(conv); conv.connect(wet); dry.connect(master); wet.connect(master);
+    const conv = AC.createConvolver(); conv.buffer = ir;
+    const wet = AC.createGain(); wet.gain.value = 0.15; const dry = AC.createGain(); dry.gain.value = 1;
+    const bus = AC.createGain(); bus.connect(dry); bus.connect(conv); conv.connect(wet); dry.connect(master); wet.connect(master);
     const white = noiseBuf(4, false), brown = noiseBuf(5, true);
-    const wind = loop(brown, 'bandpass', 400, 0.7), gust = loop(white, 'bandpass', 900, 3);
-    const water = loop(brown, 'lowpass', 700, 0.5), cave = loop(brown, 'lowpass', 110, 0.8);
-    const whistle = loop(white, 'bandpass', 1500, 18); // mountain wind whistle
+    const wind = loop(brown, 'bandpass', 400, 0.7, 0.7), gust = loop(white, 'bandpass', 900, 3, 0.85);   // wind layers stay wired but are held at zero gain
+    const water = loop(brown, 'lowpass', 700, 0.5, 0.5), cave = loop(brown, 'lowpass', 110, 0.8, 0.35);
+    const whistle = loop(white, 'bandpass', 1500, 18, 0.8); // mountain whistle, muted with the rest of the wind
     wind.g.connect(bus); gust.g.connect(bus); water.g.connect(bus); cave.g.connect(bus); whistle.g.connect(bus);
     // underwater muffling: everything (ambience + music) passes through one lowpass
-    const uw = HOST.AC.createBiquadFilter(); uw.type = 'lowpass'; uw.frequency.value = 20000; uw.Q.value = 0.7;
-    master.disconnect(); master.connect(uw); uw.connect(HOST.AC.destination);
-    // music chain: voices -> musIn -> (dry + big reverb) -> mus -> uw
-    const musIn = HOST.AC.createGain(), mus = HOST.AC.createGain(); mus.gain.value = 0;
-    const musConv = HOST.AC.createConvolver(); musConv.buffer = ir;
-    const musWet = HOST.AC.createGain(); musWet.gain.value = 0.5;
+    const uw = AC.createBiquadFilter(); uw.type = 'lowpass'; uw.frequency.value = 20000; uw.Q.value = 0.7;
+    master.disconnect(); master.connect(uw);
+    const ambOut = (typeof BCAUDIO !== 'undefined' && BCAUDIO.ambience) ? BCAUDIO.ambience() : null;
+    uw.connect(ambOut || AC.destination);
+    // music chain: voices -> musIn -> (dry + big reverb + stereo echo) -> mus -> uw
+    const musIn = AC.createGain(), mus = AC.createGain(); mus.gain.value = 0;
+    const musConv = AC.createConvolver(); musConv.buffer = ir;
+    const musWet = AC.createGain(); musWet.gain.value = 0.62;
     musIn.connect(mus); musIn.connect(musConv); musConv.connect(musWet); musWet.connect(mus); mus.connect(uw);
+    // ping-pong echo: wide, slow, low feedback so chord tails drift across the stereo field without muddying the mix
+    const dl = AC.createDelay(1.0), dr = AC.createDelay(1.0), fbL = AC.createGain(), fbR = AC.createGain(), echo = AC.createGain();
+    dl.delayTime.value = 0.29; dr.delayTime.value = 0.41; fbL.gain.value = 0.28; fbR.gain.value = 0.24; echo.gain.value = 0.22;
+    musIn.connect(dl); dl.connect(fbL); fbL.connect(dr); dr.connect(fbR); fbR.connect(dl);
+    dl.connect(echo); dr.connect(echo); echo.connect(mus);
     A = { master, bus, wet, dry, wind, gust, water, cave, whistle, uw, musIn, mus, whiteBuf: white, birdT: 1, crickT: 0.5, lapT: 0,
-      frogT: 2, owlT: 10, gullT: 5, musNext: HOST.AC.currentTime + 20 + Math.random() * 40 };
+      frogT: 2, owlT: 10, gullT: 5, musNext: AC.currentTime + 20 + Math.random() * 40 };
+    // sampled ambience beds (optional high-quality assets; the procedural loops above stay as the fallback)
+    if (typeof BCAUDIO !== 'undefined' && BCAUDIO.loopSample && typeof SOUND_ASSETS !== 'undefined' && SOUND_ASSETS) {
+      if (SOUND_ASSETS.water_loop) A.waterFile = BCAUDIO.loopSample('water_loop', master);
+      if (SOUND_ASSETS.forest_loop) A.forestFile = BCAUDIO.loopSample('forest_loop', master);
+    }
   }
-  const mkPan = pan => { const out = HOST.AC.createStereoPanner ? HOST.AC.createStereoPanner() : HOST.AC.createGain(); if (out.pan) out.pan.value = pan; out.connect(A.bus); return out; };
+  const mkPan = pan => { const out = AC.createStereoPanner ? AC.createStereoPanner() : AC.createGain(); if (out.pan) out.pan.value = pan; out.connect(A.bus); return out; };
   function frog(pan, vol) { // AM-pulsed buzzy croaks
-    const out = mkPan(pan), t0 = HOST.AC.currentTime + 0.02, reps = 1 + (Math.random() * 3 | 0), f = 150 + Math.random() * 120;
+    const out = mkPan(pan), t0 = AC.currentTime + 0.02, reps = 1 + (Math.random() * 3 | 0), f = 150 + Math.random() * 120;
     for (let k = 0; k < reps; k++) {
       const st = t0 + k * (0.35 + Math.random() * 0.15), d = 0.18 + Math.random() * 0.12;
-      const o = HOST.AC.createOscillator(), am = HOST.AC.createOscillator(), amg = HOST.AC.createGain(), amN = HOST.AC.createGain(), g = HOST.AC.createGain(), lp = HOST.AC.createBiquadFilter();
+      const o = AC.createOscillator(), am = AC.createOscillator(), amg = AC.createGain(), amN = AC.createGain(), g = AC.createGain(), lp = AC.createBiquadFilter();
       o.type = 'sawtooth'; o.frequency.setValueAtTime(f, st); o.frequency.linearRampToValueAtTime(f * 0.85, st + d);
       am.frequency.value = 28 + Math.random() * 14; amg.gain.value = 0.5; amN.gain.value = 0.5;
       lp.type = 'lowpass'; lp.frequency.value = 900;
@@ -377,10 +406,10 @@ const AMBIENT = (() => {
     }
   }
   function owl(pan, vol) { // soft "hoo, hoo-hoo"
-    const out = mkPan(pan), t0 = HOST.AC.currentTime + 0.02, f = 340 + Math.random() * 80, pat = Math.random() < 0.5 ? [0, 0.55, 0.8] : [0, 0.75];
+    const out = mkPan(pan), t0 = AC.currentTime + 0.02, f = 340 + Math.random() * 80, pat = Math.random() < 0.5 ? [0, 0.55, 0.8] : [0, 0.75];
     for (const off of pat) {
       const st = t0 + off, d = 0.3;
-      const o = HOST.AC.createOscillator(), vib = HOST.AC.createOscillator(), vg = HOST.AC.createGain(), g = HOST.AC.createGain();
+      const o = AC.createOscillator(), vib = AC.createOscillator(), vg = AC.createGain(), g = AC.createGain();
       o.frequency.setValueAtTime(f * 1.04, st); o.frequency.linearRampToValueAtTime(f * 0.95, st + d);
       vib.frequency.value = 6; vg.gain.value = f * 0.01; vib.connect(vg); vg.connect(o.frequency);
       g.gain.setValueAtTime(0, st); g.gain.linearRampToValueAtTime(vol, st + 0.07); g.gain.linearRampToValueAtTime(0, st + d);
@@ -388,10 +417,10 @@ const AMBIENT = (() => {
     }
   }
   function seagull(pan, vol) { // "kyow kyow"
-    const out = mkPan(pan), t0 = HOST.AC.currentTime + 0.02, reps = 2 + (Math.random() * 3 | 0), fs = 0.85 + Math.random() * 0.3;
+    const out = mkPan(pan), t0 = AC.currentTime + 0.02, reps = 2 + (Math.random() * 3 | 0), fs = 0.85 + Math.random() * 0.3;
     for (let k = 0; k < reps; k++) {
       const st = t0 + k * (0.26 + Math.random() * 0.08), d = 0.22;
-      const o = HOST.AC.createOscillator(), bp = HOST.AC.createBiquadFilter(), g = HOST.AC.createGain();
+      const o = AC.createOscillator(), bp = AC.createBiquadFilter(), g = AC.createGain();
       o.type = 'sawtooth'; o.frequency.setValueAtTime(1100 * fs, st); o.frequency.linearRampToValueAtTime(2000 * fs, st + 0.06); o.frequency.linearRampToValueAtTime(1300 * fs, st + d);
       bp.type = 'bandpass'; bp.frequency.value = 1700 * fs; bp.Q.value = 1.5;
       g.gain.setValueAtTime(0, st); g.gain.linearRampToValueAtTime(vol, st + 0.03); g.gain.linearRampToValueAtTime(0, st + d);
@@ -400,7 +429,12 @@ const AMBIENT = (() => {
   }
   function splashSnd(dist) {
     if (!A || !on() || dist > 40) return;
-    const t0 = HOST.AC.currentTime + 0.01, src = HOST.AC.createBufferSource(), bp = HOST.AC.createBiquadFilter(), g = HOST.AC.createGain();
+    const v = Math.max(0, 0.55 * (1 - dist / 40));
+    if (typeof BCAUDIO !== 'undefined' && BCAUDIO.playSample && typeof SOUND_ASSETS !== 'undefined' && SOUND_ASSETS && SOUND_ASSETS.water_splash) {
+      const c = camera.position;
+      if (BCAUDIO.playSample('water_splash', v, c.x, c.y - 0.6, c.z, 0.94 + Math.random() * 0.12)) return;
+    }
+    const t0 = AC.currentTime + 0.01, src = AC.createBufferSource(), bp = AC.createBiquadFilter(), g = AC.createGain();
     src.buffer = A.whiteBuf; bp.type = 'bandpass'; bp.frequency.value = 900 + Math.random() * 900; bp.Q.value = 0.8;
     g.gain.setValueAtTime(0.12 / (1 + dist * 0.2), t0); g.gain.exponentialRampToValueAtTime(0.0005, t0 + 0.3);
     src.connect(bp); bp.connect(g); g.connect(A.bus); src.start(t0, Math.random() * 3, 0.35);
@@ -416,10 +450,10 @@ const AMBIENT = (() => {
   const mf = m => 440 * Math.pow(2, (m - 69) / 12);
   function piano(f, t, vel, dec, bell) { // additive partials with slight inharmonicity, exponential decay
     const parts = bell ? [[1, 1], [2.76, 0.35], [5.4, 0.12]] : [[1, 1], [2, 0.4], [3, 0.16], [4, 0.07]];
-    const pan = HOST.AC.createStereoPanner ? HOST.AC.createStereoPanner() : HOST.AC.createGain(); if (pan.pan) pan.pan.value = Math.max(-0.6, Math.min(0.6, (Math.log2(f / 260)) * 0.3));
+    const pan = AC.createStereoPanner ? AC.createStereoPanner() : AC.createGain(); if (pan.pan) pan.pan.value = Math.max(-0.6, Math.min(0.6, (Math.log2(f / 260)) * 0.3));
     pan.connect(A.musIn);
     for (const pr of parts) {
-      const k = pr[0], o = HOST.AC.createOscillator(), og = HOST.AC.createGain();
+      const k = pr[0], o = AC.createOscillator(), og = AC.createGain();
       o.frequency.value = f * k * (bell ? 1 : 1 + 0.0004 * k * k);
       const a = 0.05 * vel * pr[1], d = dec / (bell ? Math.sqrt(k) : k);
       og.gain.setValueAtTime(0, t); og.gain.linearRampToValueAtTime(a, t + 0.006); og.gain.setTargetAtTime(0, t + 0.006, d * 0.3);
@@ -427,18 +461,21 @@ const AMBIENT = (() => {
     }
   }
   function pad(midis, t, dur, vel) {
-    const lp = HOST.AC.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 900; lp.connect(A.musIn);
-    const g = HOST.AC.createGain(), pk = 0.012 * vel;
+    const lp = AC.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 900; lp.connect(A.musIn);
+    const g = AC.createGain(), pk = 0.012 * vel;
     g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(pk, t + dur * 0.35); g.gain.setValueAtTime(pk, t + dur * 0.7); g.gain.linearRampToValueAtTime(0, t + dur + 1.5);
     g.connect(lp);
+    let k = 0;
     for (const m of midis) for (const det of [-7, 7]) {
-      const o = HOST.AC.createOscillator(); o.type = 'triangle'; o.frequency.value = mf(m); o.detune.value = det;
-      o.connect(g); o.start(t); o.stop(t + dur + 1.6);
+      const o = AC.createOscillator(); o.type = 'triangle'; o.frequency.value = mf(m); o.detune.value = det;
+      let out = o;
+      if (AC.createStereoPanner) { const p = AC.createStereoPanner(); p.pan.value = ((k++ % 2) ? 1 : -1) * Math.min(0.7, 0.2 + midis.length * 0.08); o.connect(p); out = p; }
+      out.connect(g); o.start(t); o.stop(t + dur + 1.6);
     }
   }
   function playPiece(t0) {
-    const night = 1 - Math.max(0, Math.min(1, (HOST.dayLight - 0.2) / 0.3));
-    const m = env.underground > 0.5 ? MOODS.cave : HOST.WEATHER.cold ? MOODS.snow : night > 0.5 ? MOODS.night : MOODS.day;
+    const night = 1 - Math.max(0, Math.min(1, (dayLight - 0.2) / 0.3));
+    const m = env.underground > 0.5 ? MOODS.cave : WEATHER.cold ? MOODS.snow : night > 0.5 ? MOODS.night : MOODS.day;
     const root = m.roots[Math.random() * m.roots.length | 0], n = 4 + (Math.random() * 3 | 0), L = m.scale.length;
     let t = t0, ci = 0, mi = 2 + (Math.random() * 3 | 0);
     for (let k = 0; k < n; k++) {
@@ -458,19 +495,19 @@ const AMBIENT = (() => {
     return t - t0 + 4;
   }
   function updateMusic(mv) {
-    const now = HOST.AC.currentTime;
+    const now = AC.currentTime;
     if (!mv) { if (A.musNext < now + 10) A.musNext = now + 10; return; }
     if (now < A.musNext) return;
     const len = playPiece(now + 0.3);
     A.musNext = now + len + 90 + Math.random() * 210; // long silences between pieces
   }
-  const ramp = (param, v, tc) => param.setTargetAtTime(v, HOST.AC.currentTime, tc || 0.4);
+  const ramp = (param, v, tc) => param.setTargetAtTime(v, AC.currentTime, tc || 0.4);
   function chirp(pan) { // FM birdsong phrase
-    const t0 = HOST.AC.currentTime + 0.02, notes = 2 + (Math.random() * 5 | 0), base = 2200 + Math.random() * 2200, style = Math.random();
-    const out = HOST.AC.createStereoPanner ? HOST.AC.createStereoPanner() : HOST.AC.createGain(); if (out.pan) out.pan.value = pan; out.connect(A.bus);
+    const t0 = AC.currentTime + 0.02, notes = 2 + (Math.random() * 5 | 0), base = 2200 + Math.random() * 2200, style = Math.random();
+    const out = AC.createStereoPanner ? AC.createStereoPanner() : AC.createGain(); if (out.pan) out.pan.value = pan; out.connect(A.bus);
     for (let k = 0; k < notes; k++) {
       const st = t0 + k * (0.09 + style * 0.1), d = 0.05 + Math.random() * 0.1;
-      const o = HOST.AC.createOscillator(), m = HOST.AC.createOscillator(), mg = HOST.AC.createGain(), g = HOST.AC.createGain();
+      const o = AC.createOscillator(), m = AC.createOscillator(), mg = AC.createGain(), g = AC.createGain();
       const f0 = base * (1 + (Math.random() - 0.5) * 0.3);
       o.frequency.setValueAtTime(f0 * (style > 0.5 ? 0.8 : 1.25), st); o.frequency.exponentialRampToValueAtTime(f0 * (style > 0.5 ? 1.3 : 0.75), st + d);
       m.frequency.value = 40 + Math.random() * 80; mg.gain.value = f0 * 0.08; m.connect(mg); mg.connect(o.frequency);
@@ -479,66 +516,67 @@ const AMBIENT = (() => {
     }
   }
   function crickets(pan, vol) { // pulse trains: field cricket, katydid, tree-cricket trill
-    const sp = Math.random(), t0 = HOST.AC.currentTime + 0.02;
+    const sp = Math.random(), t0 = AC.currentTime + 0.02;
     let f, pulses, gap, on_;
     if (sp < 0.65) { f = 4200 + Math.random() * 700; pulses = 3 + (Math.random() * 3 | 0); gap = 0.045; on_ = 0.03; }
     else if (sp < 0.88) { f = 2800 + Math.random() * 500; pulses = 2 + (Math.random() * 2 | 0); gap = 0.13; on_ = 0.08; vol *= 0.8; }
     else { f = 2500 + Math.random() * 300; pulses = 18 + (Math.random() * 10 | 0); gap = 0.024; on_ = 0.016; vol *= 0.5; }
-    const o = HOST.AC.createOscillator(), g = HOST.AC.createGain(); o.frequency.value = f; o.type = 'triangle';
-    const out = HOST.AC.createStereoPanner ? HOST.AC.createStereoPanner() : HOST.AC.createGain(); if (out.pan) out.pan.value = pan;
+    const o = AC.createOscillator(), g = AC.createGain(); o.frequency.value = f; o.type = 'triangle';
+    const out = AC.createStereoPanner ? AC.createStereoPanner() : AC.createGain(); if (out.pan) out.pan.value = pan;
     g.gain.value = 0; for (let k = 0; k < pulses; k++) { const s = t0 + k * gap; g.gain.setValueAtTime(0, s); g.gain.linearRampToValueAtTime(vol, s + on_ * 0.27); g.gain.linearRampToValueAtTime(0, s + on_); }
     o.connect(g); g.connect(out); out.connect(A.bus); o.start(t0); o.stop(t0 + pulses * gap + 0.05);
   }
   function drip(dx, dy, dz) {
     if (!A || !on()) return;
     const d = Math.hypot(dx, dy, dz); if (d > 20) return;
-    const t0 = HOST.AC.currentTime + 0.01, o = HOST.AC.createOscillator(), g = HOST.AC.createGain(), f = 900 + Math.random() * 900;
+    const t0 = AC.currentTime + 0.01, o = AC.createOscillator(), g = AC.createGain(), f = 900 + Math.random() * 900;
     o.frequency.setValueAtTime(f, t0); o.frequency.exponentialRampToValueAtTime(f * 2.2, t0 + 0.06);
     g.gain.setValueAtTime(0.06 / (1 + d * 0.25), t0); g.gain.exponentialRampToValueAtTime(0.0003, t0 + 0.12);
     o.connect(g); g.connect(A.bus); o.start(t0); o.stop(t0 + 0.15);
   }
   function updateAudio(dt, px, py) {
     initAudioGraph(); if (!A) return;
-    const vol = (on() && typeof HOST.S !== 'undefined' ? HOST.S.volume : 0) * 0.9;
+    const vol = (on() && typeof S !== 'undefined' ? S.volume : 0) * 0.9;
     ramp(A.master.gain, vol, 0.5);
-    const mv = (typeof HOST.S !== 'undefined' && HOST.S.music !== false) ? (HOST.S.musicVolume ?? 0.5) * HOST.S.volume : 0;
+    const mv = (typeof S !== 'undefined' && S.music !== false) ? (S.musicVolume ?? 0.5) * S.volume : 0;
     ramp(A.mus.gain, mv * 0.6, 0.8);
     let uwNow = false;
-    try { const c = camera.position; uwNow = HOST.getBlock(Math.floor(c.x), Math.floor(c.y), Math.floor(c.z)) === ID('water'); } catch (e) {}
+    try { const c = camera.position; uwNow = getBlock(Math.floor(c.x), Math.floor(c.y), Math.floor(c.z)) === ID('water'); } catch (e) {}
     ramp(A.uw.frequency, uwNow ? 380 : 20000, 0.12);
     updateMusic(mv);
-    const ug = env.underground, storm = Math.max(HOST.WEATHER.rain * 0.5, HOST.WEATHER.thunder);
+    const ug = env.underground;
     const t = performance.now() / 1000;
     const gustiness = 0.5 + 0.5 * Math.sin(t * 0.23) * Math.sin(t * 0.61 + 1);
-    const windAmt = (0.06 + 0.35 * env.altitude + 0.4 * storm) * (1 - ug * 0.9) * (0.6 + 0.6 * gustiness);
-    ramp(A.wind.g.gain, windAmt, 0.8); ramp(A.wind.f.frequency, 250 + 500 * gustiness + 400 * env.altitude, 1);
-    ramp(A.gust.g.gain, windAmt * 0.12 * gustiness, 0.8); ramp(A.gust.f.frequency, 700 + 900 * gustiness, 1);
+    ramp(A.wind.g.gain, 0, 0.8);
+    ramp(A.gust.g.gain, 0, 0.8);
     A.lapT += dt; const lap = 0.6 + 0.4 * Math.sin(A.lapT * 1.7) * Math.sin(A.lapT * 0.9);
-    ramp(A.water.g.gain, env.water * 0.22 * lap * (1 - ug * 0.7), 0.3); ramp(A.water.f.frequency, 400 + 500 * lap, 0.3);
+    const waterFileOn = A.waterFile && A.waterFile.ready;
+    ramp(A.water.g.gain, env.water * (waterFileOn ? 0.05 : 0.22) * lap * (1 - ug * 0.7), 0.3); rampF(A.water, 400 + 500 * lap, 0.3);
     ramp(A.cave.g.gain, ug * 0.35, 1.5);
-    const alt2 = env.altitude * env.altitude;
-    ramp(A.whistle.g.gain, alt2 * 0.7 * (0.3 + gustiness) * (1 - ug) * (1 + storm), 1.2); ramp(A.whistle.f.frequency, 1100 + 800 * gustiness, 1.5);
+    ramp(A.whistle.g.gain, 0, 1.2);
     ramp(A.wet.gain, 0.12 + 0.75 * ug * env.enclosed, 1); ramp(A.dry.gain, 1 - 0.35 * ug, 1);
     if (!vol) return;
-    const day = Math.max(0, Math.min(1, (HOST.dayLight - 0.45) / 0.4)), night = 1 - Math.max(0, Math.min(1, (HOST.dayLight - 0.2) / 0.3));
-    const calm = 1 - Math.max(HOST.WEATHER.rain, HOST.WEATHER.snow);
+    const day = Math.max(0, Math.min(1, (dayLight - 0.45) / 0.4)), night = 1 - Math.max(0, Math.min(1, (dayLight - 0.2) / 0.3));
+    const calm = 1 - Math.max(WEATHER.rain, WEATHER.snow);
+    if (A.waterFile) A.waterFile.setVolume(env.water * 0.42 * (0.75 + 0.25 * gustiness) * (1 - ug * 0.7));
+    if (A.forestFile) A.forestFile.setVolume(day * calm * (1 - ug) * Math.min(1, env.leaves * 1.6) * 0.45);
     A.birdT -= dt;
     if (A.birdT < 0) { A.birdT = 1.5 + Math.random() * 6 / (0.3 + env.leaves);
       if (Math.random() < day * calm * (1 - ug) * (0.25 + env.leaves)) chirp((Math.random() - 0.5) * 1.6); }
     A.crickT -= dt;
     if (A.crickT < 0) { A.crickT = 0.35 + Math.random() * 0.8;
       if (Math.random() < night * calm * (1 - ug) * (cand.grass.length ? 0.9 : 0.3)) crickets((Math.random() - 0.5) * 1.8, 0.012 + Math.random() * 0.012); }
-    const wb = HOST.WEATHER.biome || '', rp = () => (Math.random() - 0.5) * 1.6;
+    const wb = WEATHER.biome || '', rp = () => (Math.random() - 0.5) * 1.6;
     A.frogT -= dt;
     if (A.frogT < 0) { A.frogT = 0.8 + Math.random() * 4;
       const swamp = wb === 'swamp' ? 1 : 0.3;
-      if (Math.random() < Math.max(night, HOST.WEATHER.rain * 0.5) * (1 - ug) * env.water * swamp * 1.5) frog(rp(), 0.035 + Math.random() * 0.03); }
+      if (Math.random() < Math.max(night, WEATHER.rain * 0.5) * (1 - ug) * env.water * swamp * 1.5) frog(rp(), 0.035 + Math.random() * 0.03); }
     A.owlT -= dt;
     if (A.owlT < 0) { A.owlT = 8 + Math.random() * 20;
       if (Math.random() < night * calm * (1 - ug) * Math.min(1, env.leaves * 2)) owl(rp(), 0.045); }
     A.gullT -= dt;
     if (A.gullT < 0) { A.gullT = 4 + Math.random() * 10;
-      const coast = (wb === 'beach' || wb.indexOf('ocean') >= 0 ? 1 : 0.3) * env.water * (py < HOST.SEA + 12 ? 1 : 0.2);
+      const coast = (wb === 'beach' || wb.indexOf('ocean') >= 0 ? 1 : 0.3) * env.water * (py < SEA + 12 ? 1 : 0.2);
       if (Math.random() < day * calm * (1 - ug) * coast) seagull(rp(), 0.025); }
   }
 
@@ -553,12 +591,12 @@ const AMBIENT = (() => {
     attach();
     const enabled = on();
     points.visible = wings.visible = enabled;
-    const px = HOST.player.pos.x, py = HOST.player.pos.y, pz = HOST.player.pos.z;
+    const px = player.pos.x, py = player.pos.y, pz = player.pos.z;
     tAcc += dt;
     scanT -= dt; if (scanT <= 0) { scanT = 0.5; scan(px, py, pz); }
     if (enabled) { spawnTick(dt, px, py, pz); updateParticles(dt, tAcc, px, py, pz); updateWings(dt, tAcc, px, py, pz); }
     else { for (const p of P) p.alive = false; W.length = 0; wings.count = 0; }
-    if (typeof HOST.AC !== 'undefined' && HOST.AC) updateAudio(dt, px, py);
+    if (typeof AC !== 'undefined' && AC) updateAudio(dt, px, py);
   }
   return { update, env, points, wings, splashSnd: d => splashSnd(d) };
 })();

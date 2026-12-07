@@ -1,7 +1,47 @@
-'use strict';
-// ================= WEATHER VISUALS =================
-// GPU-animated rain / snow / dust, splash points, water ripples, lightning bolt geometry, the fog tint applied on top of
-// the frame's fog, and the rain loop. Reads the weather state (game/weather.js WEATHER) it is given each frame.
+﻿'use strict';
+// ================= WEATHER =================
+// Global weather state read by other systems. All scalar fields are 0..1 and move smoothly.
+const WEATHER = {
+  rain: 0, snow: 0, thunder: 0, flash: 0, cloudCover: 0.3,
+  wet: 0, snowCover: 0, puddle: 0,   // surface wetness / accumulated snow (slow)
+  state: 'clear', timer: 300, cold: false,
+  wind: new THREE.Vector2(0, 0),
+  // round 4: atmospheric extras (0..1, smooth) other systems may read
+  mist: 0, dust: 0, blizzard: 0, fogBoost: 0, biome: 'plains', windStrength: 0,
+};
+const WEATHER_TARGETS = {
+  clear: { cloud: 0.25, precip: 0, thunder: 0, dur: [300, 900] },
+  cloudy: { cloud: 0.7, precip: 0, thunder: 0, dur: [120, 300] },
+  rain: { cloud: 0.9, precip: 1, thunder: 0, dur: [180, 480] },
+  thunder: { cloud: 1, precip: 1, thunder: 1, dur: [120, 300] },
+};
+const WEATHER_NEXT = { clear: ['clear', 'cloudy', 'cloudy'], cloudy: ['clear', 'rain', 'rain', 'thunder'], rain: ['cloudy', 'clear', 'thunder'], thunder: ['rain', 'cloudy'] };
+let weatherForceSnow = false;
+
+function setWeather(state, dur) {
+  if (state === 'snow') { weatherForceSnow = true; state = 'rain'; }
+  else if (state !== 'rain') weatherForceSnow = false;
+  if (!WEATHER_TARGETS[state]) return false;
+  const d = WEATHER_TARGETS[state].dur;
+  WEATHER.state = state; WEATHER.timer = dur ?? d[0] + Math.random() * (d[1] - d[0]);
+  mirrorWeather();
+  return true;
+}
+function mirrorWeather() {
+  if (typeof world === 'undefined' || !world) return;
+  world.weather = { state: WEATHER.state, timer: WEATHER.timer, rain: WEATHER.rain, snow: WEATHER.snow, thunder: WEATHER.thunder, cloudCover: WEATHER.cloudCover, wet: WEATHER.wet, snowCover: WEATHER.snowCover, puddle: WEATHER.puddle, forceSnow: weatherForceSnow };
+}
+function restoreWeather(w) {
+  Object.assign(WEATHER, { rain: 0, snow: 0, thunder: 0, flash: 0, cloudCover: 0.3, wet: 0, snowCover: 0, puddle: 0, state: 'clear', timer: 300 });
+  weatherForceSnow = false;
+  if (w && WEATHER_TARGETS[w.state]) {
+    for (const k of ['state', 'timer', 'rain', 'snow', 'thunder', 'cloudCover', 'wet', 'snowCover', 'puddle']) if (w[k] !== undefined) WEATHER[k] = w[k];
+    weatherForceSnow = !!w.forceSnow;
+  }
+  for (const b of bolts) scene.remove(b.obj); bolts.length = 0;
+  mirrorWeather();
+}
+
 // ---------- precipitation particles (GPU animated) ----------
 const WX_R = 24, WX_HM = 64, WX_N = 4000;
 const wxHMData = new Float32Array(WX_HM * WX_HM);
@@ -133,9 +173,9 @@ const wxFogTint = new THREE.Color(), wxFogTmp = new THREE.Color();
   scene.onBeforeRender = function (...args) {
     if (typeof prevOBR === 'function') prevOBR.apply(this, args);
     if (!wxFogPending) return; wxFogPending = false;
-    const W = HOST.WEATHER, f = scene.fog;
+    const W = WEATHER, f = scene.fog;
     if (!f || f.near <= 1.01) return; // underwater
-    const dl = typeof HOST.dayLight === 'number' ? HOST.dayLight : 1;
+    const dl = typeof dayLight === 'number' ? dayLight : 1;
     const k = Math.max(0.06, 1 - 0.55 * W.mist - 0.85 * W.dust - 0.8 * W.blizzard - 0.25 * W.fogBoost);
     wxFogTint.copy(f.color);
     if (W.mist > 0.01) wxFogTint.lerp(wxFogTmp.setRGB(0.85 * dl + 0.08, 0.86 * dl + 0.08, 0.9 * dl + 0.1), 0.5 * W.mist);
@@ -158,7 +198,6 @@ let splIdx = 0;
 for (let i = 0; i < SPL_N; i++) splPos[i * 3 + 1] = -1e4;
 
 function wxSurf(x, z) {
-  const chunks = HOST.chunks, ck = HOST.ck, CS = HOST.CS, CH = HOST.CH, isWater = HOST.isWater;   // host data, read once per call (hot loops below)
   const c = chunks.get(ck(x >> 4, z >> 4));
   if (!c || !c.hm) return -1e4;
   // heightmap skips water; rain should stop (and ripple) at the water surface, not the sea floor
@@ -166,7 +205,8 @@ function wxSurf(x, z) {
   while (y + 1 < CH && isWater(c.d[((y + 1) * CS + lz) * CS + lx])) y++;
   return y + 1;
 }
-let wxHMT = 0;
+let wxHMT = 0, wxColdT = 0, wxDay = 0, wxLastTime = -1;
+const wxHash = n => { const x = Math.sin(n * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
 function updateWxHeightmap(cam) {
   const ox = Math.floor(cam.x) - WX_HM / 2, oz = Math.floor(cam.z) - WX_HM / 2;
   for (let z = 0; z < WX_HM; z++) for (let x = 0; x < WX_HM; x++) wxHMData[z * WX_HM + x] = wxSurf(ox + x, oz + z);
@@ -176,11 +216,15 @@ function updateWxHeightmap(cam) {
 // ---------- lightning ----------
 const bolts = [];
 const boltMat = new THREE.LineBasicMaterial({ color: 0xeef2ff, transparent: true, fog: false, depthWrite: false });
-// bolt geometry for an already chosen strike (game/weather.js spawnBolt picks the spot and plays the thunder); the shape
-// follows the seed, so LAN clients replaying a bolt draw the same one. Returns the ground height it strikes.
-function weatherBolt(bx, bz, seed, gy0) {
+// bx/bz/seed given: replay a bolt at a fixed spot with a fixed shape
+function spawnBolt(cam, bx, bz, seed, gy0) {
+  if (bx === undefined) {
+    const a = Math.random() * Math.PI * 2, dist = 20 + Math.random() * 80;
+    bx = Math.floor(cam.x + Math.cos(a) * dist); bz = Math.floor(cam.z + Math.sin(a) * dist);
+  }
+  if (seed === undefined) seed = (Math.random() * 1e9) | 0;
   const rnd = mulberry(seed);
-  let gy = gy0 !== undefined ? gy0 : wxSurf(bx, bz); if (gy < 0) gy = HOST.SEA;
+  let gy = gy0 !== undefined ? gy0 : wxSurf(bx, bz); if (gy < 0) gy = SEA;
   const pts = [];
   const seg = (x, y, z, x2, y2, z2) => pts.push(x, y, z, x2, y2, z2);
   let x = bx + (rnd() - 0.5) * 10, y = 150, z = bz + (rnd() - 0.5) * 10;
@@ -199,31 +243,85 @@ function weatherBolt(bx, bz, seed, gy0) {
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3));
   const obj = new THREE.LineSegments(g, boltMat.clone()); obj.frustumCulled = false; obj.renderOrder = 6;
   obj.layers.set(7); scene.add(obj); bolts.push({ obj, life: 0.35 });
-  return gy;
+  WEATHER.flash = 1;
+  const d = Math.hypot(bx - cam.x, bz - cam.z), delay = d * 30;
+  const gen = worldGen, live = () => playing && !paused && gen === worldGen; // no thunder after quitting / on pause
+  // place the thunder 12 blocks away in the bolt's direction: the HRTF panner gives it a side and depth, while the
+  // explicit volume keeps distant rumbles audible past the panner's 64-block cutoff
+  const dl = d || 1, tx = cam.x + (bx - cam.x) / dl * 3, tz = cam.z + (bz - cam.z) / dl * 3;
+  setTimeout(() => { if (live()) {
+    const v1 = Math.max(0, 0.55 * (1 - d / 140));
+    if (typeof BCAUDIO !== 'undefined' && BCAUDIO.playSample && typeof SOUND_ASSETS !== 'undefined' && SOUND_ASSETS && SOUND_ASSETS.thunder_roll && BCAUDIO.playSample('thunder_roll', Math.min(1, v1 * 1.6), tx, cam.y + 2, tz, 0.92 + Math.random() * 0.12)) return;
+    snd(200, 0.6, v1, tx, cam.y + 2, tz); snd(90, 2.2, 0.6, tx, cam.y + 2, tz);
+  } }, delay);
+  if (Math.random() < 0.3) setTimeout(() => { if (live() && !(typeof BCAUDIO !== 'undefined' && BCAUDIO.sampleReady && BCAUDIO.sampleReady('thunder_roll'))) { snd(60, 3.5, 0.9, tx, cam.y + 2, tz); snd(140, 1.2, 0.4, -tx + 2 * cam.x, cam.y + 2, -tz + 2 * cam.z); } }, delay + 400);
+  return { x: bx, z: bz, seed, gy };
 }
 
 // ---------- rain audio ----------
 let rainSrc = null, rainGain = null;
 function updateRainAudio() {
-  if (typeof HOST.AC === 'undefined' || !HOST.AC) return;
+  if (typeof AC === 'undefined' || !AC) return;
   if (!rainSrc) {
-    const len = HOST.AC.sampleRate * 2, buf = HOST.AC.createBuffer(1, len, HOST.AC.sampleRate), d = buf.getChannelData(0);
-    for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
-    rainSrc = HOST.AC.createBufferSource(); rainSrc.buffer = buf; rainSrc.loop = true;
-    const hp = HOST.AC.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 400;
-    const lp = HOST.AC.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 3500;
-    rainGain = HOST.AC.createGain(); rainGain.gain.value = 0;
-    rainSrc.connect(hp).connect(lp).connect(rainGain).connect(HOST.AC.destination); rainSrc.start();
+    const len = AC.sampleRate * 2, buf = AC.createBuffer(2, len, AC.sampleRate);
+    for (let c = 0; c < 2; c++) { const d = buf.getChannelData(c); for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1; }
+    rainSrc = AC.createBufferSource(); rainSrc.buffer = buf; rainSrc.loop = true;
+    const hp = AC.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 400;
+    const lp = AC.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 3500;
+    rainGain = AC.createGain(); rainGain.gain.value = 0;
+    const out = (typeof BCAUDIO !== 'undefined' && BCAUDIO.ambience) ? BCAUDIO.ambience() : null;
+    rainSrc.connect(hp).connect(lp).connect(rainGain).connect(out || AC.destination); rainSrc.start();
   }
-  const v = (HOST.playing && !HOST.paused ? 1 : 0) * HOST.S.volume * HOST.WEATHER.rain * 0.12;
-  rainGain.gain.setTargetAtTime(v, HOST.AC.currentTime, 0.3);
+  const v = (playing && !paused ? 1 : 0) * S.volume * WEATHER.rain * 0.12;
+  rainGain.gain.setTargetAtTime(v, AC.currentTime, 0.3);
 }
 // updateWeather only runs while unpaused: fade the rain loop out on the pause menu / title screen
-setInterval(() => { if (rainGain && (!HOST.playing || HOST.paused)) updateRainAudio(); }, 250);
+setInterval(() => { if (rainGain && (!playing || paused)) updateRainAudio(); }, 250);
+let wxMirrorBucket = -1;
 
-// ---------- per-frame visuals (called by game/weather.js updateWeather via ENGINE.weather.frame) ----------
-function weatherFxFrame(dt, cam, W) {
-  const dayLight = HOST.dayLight, isWater = HOST.isWater, getBlock = HOST.getBlock;   // host data, read once per call (hot loops below)
+// ---------- main update ----------
+function updateWeather(dt, cam) {
+  const W = WEATHER, enabled = S.weather !== false;
+  const follow = false; // weather is always simulated locally
+  if (gameRule('doWeatherCycle')) W.timer -= dt;
+  if (W.timer <= 0 && follow) W.timer = 0;
+  else if (W.timer <= 0) { const n = WEATHER_NEXT[W.state]; setWeather(n[Math.floor(Math.random() * n.length)]); }
+  // biome check
+  if ((wxColdT -= dt) <= 0) {
+    wxColdT = 1;
+    const b = surface(Math.floor(cam.x), Math.floor(cam.z)).b;
+    W.biome = b;
+    W.cold = weatherForceSnow || b === 'snow' || b === 'frozen_ocean' || cam.y > 95;
+  }
+  const T = enabled ? WEATHER_TARGETS[W.state] : WEATHER_TARGETS.clear;
+  const r = dt / 20; // full 0..1 transition takes ~20s
+  const app = (cur, tgt) => cur + Math.max(-r, Math.min(r, tgt - cur));
+  W.cloudCover = app(W.cloudCover, T.cloud);
+  const desert = W.biome === 'desert' && !W.cold;
+  W.rain = app(W.rain, W.cold || desert ? 0 : T.precip);
+  // sandstorm: desert + stormy weather; blizzard: cold + thunder-strength snow. Both are wind effects, so no wind = no dust.
+  W.dust = app(W.dust, 0);
+  W.blizzard = app(W.blizzard, enabled && W.cold ? T.thunder : 0);
+  W.windStrength = 0; W.wind.set(0, 0);
+  // morning mist: dawn, low ground / near water, not every day; lingering haze after rain
+  if (typeof time === 'number') { if (wxLastTime >= 0 && time < wxLastTime - 0.5) wxDay++; wxLastTime = time; }
+  const td = (((typeof time === 'number' ? time : 0.25) + 0.5) % 1) - 0.5; // 0 = sunrise
+  const dawn = Math.exp(-((td - 0.025) * (td - 0.025)) / 0.0025);
+  const low = cam.y < SEA + 14 ? 1 : Math.max(0, 1 - (cam.y - SEA - 14) / 20);
+  const mistDay = 0.35 + 0.65 * wxHash(wxDay);
+  W.mist = app(W.mist, enabled ? Math.min(1, dawn * low * mistDay * (1 - 0.6 * W.dust) + 0.35 * W.wet * (1 - W.rain)) : 0);
+  W.fogBoost = W.rain * 0.6 + W.snow * 0.5;
+  W.snow = app(W.snow, W.cold ? T.precip : 0);
+  W.thunder = app(W.thunder, T.thunder);
+  // surface state
+  W.wet = W.rain > 0.2 ? Math.min(1, W.wet + dt / 30 * W.rain) : Math.max(0, W.wet - dt / 120);
+  // puddles: fill slowly with rain (heavier rain fills faster), drain/evaporate slowly after; freeze away in snow
+  if (W.snow > 0.2 || W.cold) W.puddle = Math.max(0, W.puddle - dt / 20);
+  else if (W.rain > 0.15) W.puddle = Math.min(1, W.puddle + dt / 75 * W.rain * (0.5 + W.rain));
+  else W.puddle = Math.max(0, W.puddle - dt / 240);
+  W.snowCover = W.snow > 0.2 ? Math.min(1, W.snowCover + dt / 180 * W.snow) : Math.max(0, W.snowCover - dt / 300);
+  W.flash = Math.max(0, W.flash - dt * 3.5);
+  if (!follow && W.thunder > 0.5 && Math.random() < dt / 9) spawnBolt(cam);
   for (let i = bolts.length - 1; i >= 0; i--) {
     const b = bolts[i]; b.life -= dt;
     b.obj.material.opacity = b.life > 0 ? (Math.random() < 0.2 ? 0.3 : 1) : 0;
@@ -232,11 +330,9 @@ function weatherFxFrame(dt, cam, W) {
   if ((wxHMT -= dt) <= 0) { wxHMT = 0.25; updateWxHeightmap(cam); }
   // particles
   wxUni.uCam.value.copy(cam); wxUni.uT.value += dt;
-  wxUni.uWind.value.copy(W.wind).multiplyScalar(0.5 + W.thunder + 2 * W.dust);
-  wxUni.uGust.value = W.blizzard;
-  const drift = (W.blizzard * 9 + W.dust * 12) * dt;
-  wxUni.uDrift.value.x = (wxUni.uDrift.value.x - W.wind.x * drift) % (2 * WX_R);
-  wxUni.uDrift.value.y = (wxUni.uDrift.value.y - W.wind.y * drift) % (2 * WX_R);
+  wxUni.uWind.value.set(0, 0);
+  wxUni.uGust.value = 0;
+  wxUni.uDrift.value.x = 0; wxUni.uDrift.value.y = 0;
   dustObj.visible = W.dust > 0.01;
   dustObj.geometry.setDrawRange(0, Math.floor(WX_N * W.dust));
   wxUni.uBright.value = 0.35 + 0.65 * dayLight + W.flash;
@@ -265,12 +361,22 @@ function weatherFxFrame(dt, cam, W) {
   }
   splGeo.attributes.position.needsUpdate = true; splObj.visible = W.rain > 0.01;
   updateRainAudio();
+  { const mb = Math.floor(W.timer / 5); if (mb !== wxMirrorBucket) { wxMirrorBucket = mb; mirrorWeather(); } }
 }
-// remove every live bolt (weather reset / world change)
-function weatherFxClearBolts() { for (const b of bolts) scene.remove(b.obj); bolts.length = 0; }
-// no weather in the Nether / End: hide every precipitation layer, drop bolts, fade the rain loop (state already cleared)
-function weatherFxOff() {
-  for (const o of [rainObj, snowObj, dustObj, ripObj, splObj]) o.visible = false;
-  weatherFxClearBolts();
-  updateRainAudio();
+
+// CPU mirror of the terrain shader's puddleDepth() (ao = 1) so gameplay fx match what is drawn.
+// Returns 0..1 puddle coverage of the top face at block (x, y, z) (y = the solid block), 0 when covered/off.
+function puddleAt(wx, y, wz) {
+  const lvl = typeof S !== 'undefined' && S.puddles ? Math.min(1, (WEATHER.puddle || 0) * (S.puddleAmt || 1)) : 0;
+  if (lvl < 0.005 || WEATHER.snowCover > 0.5) return 0;
+  const bx = Math.floor(wx), bz = Math.floor(wz);
+  if (typeof skyAt === 'function' && !skyAt(bx, y + 1, bz)) return 0;
+  const id = getBlock(bx, y, bz); const b = typeof B !== 'undefined' ? B[id] : null;
+  if (!id || !b || b.liquid || b.transp || b.leaves || b.plant) return 0;
+  const fr = x => x - Math.floor(x), h = (x, z) => fr(Math.sin(x * 12.9898 + z * 78.233) * 43758.5453);
+  const vn = (x, z) => { const ix = Math.floor(x), iz = Math.floor(z); let fx = x - ix, fz = z - iz; fx = fx * fx * (3 - 2 * fx); fz = fz * fz * (3 - 2 * fz);
+    const a = h(ix, iz), b2 = h(ix + 1, iz), c = h(ix, iz + 1), d = h(ix + 1, iz + 1); return (a + (b2 - a) * fx) + ((c + (d - c) * fx) - (a + (b2 - a) * fx)) * fz; };
+  const pn = vn(wx * 0.09, wz * 0.09) * 0.5 + vn(wx * 0.31 + 3.7, wz * 0.31 + 3.7) * 0.32 + vn(wx * 1.1 + 9.1, wz * 1.1 + 9.1) * 0.18;
+  const pd = (pn - (0.80 + (0.30 - 0.80) * lvl)) / 0.14;
+  const t = Math.max(0, Math.min(1, pd / 0.35)); return t * t * (3 - 2 * t);
 }

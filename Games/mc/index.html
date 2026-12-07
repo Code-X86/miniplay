@@ -15,6 +15,10 @@
   #crosshair:after{top:9px;left:0;height:2px;width:20px}
   #hud{position:fixed;bottom:8px;left:50%;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;pointer-events:none}
   #stats{display:flex;justify-content:space-between;width:452px;margin-bottom:3px}
+  #xpwrap{display:flex;align-items:center;width:452px;margin-bottom:2px}
+  #xplevel{width:30px;text-align:center;color:#8cff3c;font:bold 13px monospace;text-shadow:1px 1px 0 #000,0 0 4px #2c6b12}
+  #xptrack{flex:1;height:5px;background:#151515;border:1px solid #000;box-shadow:0 1px 0 rgba(255,255,255,.15) inset;overflow:hidden}
+  #xpfill{height:100%;width:0;background:linear-gradient(#b4ff5c,#48b818);transition:width .15s linear}
   #hearts,#food,#air{display:flex;gap:1px}
   #food{flex-direction:row-reverse}
   #hearts img,#food img,#air img{width:18px;height:18px;image-rendering:pixelated}
@@ -176,7 +180,7 @@
   .menu .btn{max-width:calc(100vw - 32px)}
   .field{max-width:calc(100vw - 32px);box-sizing:border-box}
   .field select option{background:#111}
-  .field input:focus,.field select:focus,#landirect:focus,.search:focus{outline:none;border-color:#fff;box-shadow:0 0 0 2px rgba(255,210,74,.5)}
+  .field input:focus,.field select:focus,.search:focus{outline:none;border-color:#fff;box-shadow:0 0 0 2px rgba(255,210,74,.5)}
   .help{max-width:min(760px,calc(100vw - 32px));box-sizing:border-box;font-size:12px}
   .btnrow{display:flex;gap:8px;justify-content:center;width:352px;max-width:calc(100vw - 32px)}
   .btnrow .btn{width:auto;flex:1;margin:5px 0}
@@ -205,8 +209,6 @@
   #chatlog.open{background:rgba(0,0,0,.2)}
   #deathmsg{text-shadow:2px 2px #000}
   #death h1{text-shadow:4px 4px #3a0000,0 0 20px rgba(255,0,0,.35)}
-  #lanpanel .lanrow:hover{background:rgba(255,255,255,.06)}
-  #lanlist:empty{display:none}
   #menubg.pano{backdrop-filter:none;background:radial-gradient(ellipse at 50% 40%,rgba(0,0,0,0) 45%,rgba(0,0,0,.4) 100%)}
   .splash{color:#ff5}
   .slot b{color:#fff}
@@ -235,7 +237,7 @@
     .help{display:none}
     #stats{width:min(452px,96vw)}
   }
-  @media (max-width:480px){ #hotbar .slot{width:36px;height:36px} #hotbar .slot img{width:26px;height:26px} #stats{width:344px} #hearts img,#food img{width:14px;height:14px} }
+  @media (max-width:480px){ #hotbar .slot{width:36px;height:36px} #hotbar .slot img{width:26px;height:26px} #stats{width:344px} #xpwrap{width:344px} #hearts img,#food img{width:14px;height:14px} }
 </style>
 </head>
 <body>
@@ -243,6 +245,7 @@
 <div id="crosshair"></div>
 <div id="hud">
   <div id="stats"><div id="hearts"></div><div id="food"></div></div>
+  <div id="xpwrap"><span id="xplevel">0</span><div id="xptrack"><div id="xpfill"></div></div></div>
   <div id="hotbar"></div>
 </div>
 <div id="air"></div>
@@ -297,36 +300,26 @@
 </div>
 
 <script src="vendor/three.min.js"></script>
-<script src="common/noise.js?v=20261126j"></script>
-<script src="engine/engine.js?v=20261126j"></script>
-<script src="engine/textures.js?v=20261126j"></script>
-<script src="game/data.js?v=20261126j"></script>
-<script src="game/world.js?v=20261126j"></script>
-<script src="game/settings.js?v=20261126j"></script>
-<script src="game/host.js?v=20261126j"></script>
-<script src="engine/meshcore.js?v=20261126j"></script>
-<script src="engine/mesher.js?v=20261126j"></script>
-<script src="engine/fx.js?v=20261126j"></script>
-<script src="engine/sky.js?v=20261126j"></script>
-<script src="engine/perf.js?v=20261126j"></script>
-<script src="engine/warmup.js?v=20261126j"></script>
-<script src="engine/renderer.js?v=20261126j"></script>
-<script src="engine/frame.js?v=20261126j"></script>
-<script src="game/weather.js?v=20261126j"></script>
-<script src="engine/weather-fx.js?v=20261126j"></script>
-<script src="engine/ambient.js?v=20261126j"></script>
-<script src="engine/entity-models.js?v=20261126j"></script>
-<script src="game/entities.js?v=20261126j"></script>
-<script src="engine/particles.js?v=20261126j"></script>
-<script src="game/inventory.js?v=20261126j"></script>
-<script src="game/player.js?v=20261126j"></script>
-<script src="game/ui.js?v=20261126j"></script>
-<script src="game/water.js?v=20261126j"></script>
-<script src="game/main.js?v=20261126j"></script>
-<script src="game/dimension.js?v=20261126j"></script>
-<script src="engine/dimsky.js?v=20261126j"></script>
-<script src="game/decor.js?v=20261126j"></script>
-<script src="game/commands.js?v=20261126j"></script>
-<script src="game/net.js?v=20261126j"></script>
+<script src="js/noise.js?v=20261126d"></script>
+<script src="js/textures.js?v=20261201b"></script>
+<script src="js/data.js?v=20261201c"></script>
+<script src="js/world.js?v=20261206a"></script>
+<script src="js/meshcore.js?v=20261201c"></script>
+<script src="js/mesher.js?v=20261206a"></script>
+<script src="js/fx.js?v=20261206a"></script>
+<script src="js/sky.js?v=20261126f"></script>
+<script src="js/weather.js?v=20261206a"></script>
+<script src="js/soundassets.js?v=20261128a"></script>
+<script src="js/audio.js?v=20261128h"></script>
+<script src="js/ambient.js?v=20261130b"></script>
+<script src="js/entities.js?v=20261206a"></script>
+<script src="js/inventory.js?v=20261201c"></script>
+<script src="js/player.js?v=20261206a"></script>
+<script src="js/ui.js?v=20261206a"></script>
+<script src="js/main.js?v=20261206a"></script>
+<script src="js/dimension.js?v=20261206a"></script>
+<script src="js/decor.js?v=20261206a"></script>
+<script src="js/farming.js?v=20261201a"></script>
+<script src="js/commands.js?v=20261206a"></script>
 </body>
 </html>

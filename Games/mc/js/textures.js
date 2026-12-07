@@ -705,6 +705,62 @@ tile('campfire_end_lit', (x, y, r) => ringPx(x, y, r, true));
 tile('campfire_ember', (x, y, r) => { const v = r(); return v < 0.35 ? [255, 150 + (r() * 60 | 0), 40] : v < 0.7 ? [220, 70, 16] : sc([70, 22, 10], 0.7 + r() * 0.4); });
 tile('campfire_ash', (x, y, r) => sc(r() < 0.3 ? [90, 86, 82] : [52, 50, 48], 0.75 + r() * 0.35));
 
+// ---------- farming: farmland, crops, beds ----------
+const farmTop = wet => (x, y, r) => {
+  const base = wet ? [86, 56, 34] : [126, 86, 54], fur = (y & 3) < 2 ? 0.76 : 1;
+  return sc(base, fur * (0.9 + r() * 0.14) - (hash2(x, y, wet ? 1981 : 1980) < 0.05 ? 0.1 : 0));
+};
+tile('farmland_top', farmTop(false));
+tile('farmland_wet_top', farmTop(true));
+const farmSide = wet => (x, y, r) => y < 4 ? sc(wet ? [78, 50, 30] : [112, 76, 48], 0.88 + r() * 0.12) : dirtPx(x, y, r);
+tile('farmland_side', farmSide(false));
+tile('farmland_wet_side', farmSide(true));
+const CROP_G = [[62, 132, 42], [44, 100, 30], [120, 180, 70]];
+const wheatPx = stage => (x, y, r) => {
+  const cx = [3, 6, 10, 13], hgt = [4, 7, 10, 13][stage];
+  for (let i = 0; i < 4; i++) {
+    const c = cx[i], h = hgt + (i % 2), top = 15 - h;
+    if (stage >= 2 && y <= top + 2 && Math.abs(x - c) <= 1) return sc(stage === 3 ? [222, 188, 76] : [150, 182, 82], 0.82 + r() * 0.24);
+    if (x === c && y >= top) return sc(stage === 3 ? [188, 158, 58] : CROP_G[0], 0.78 + r() * 0.26);
+    if (stage > 0 && Math.abs(y - (top + 4)) <= 1 && Math.abs(x - c) === 1) return sc(CROP_G[1], 0.85 + r() * 0.2);
+  }
+  return CLEAR;
+};
+const rootPx = (stage, rootCol) => (x, y, r) => {
+  const cx = [3, 6, 10, 13], hgt = [3, 6, 9, 12][stage];
+  for (let i = 0; i < 4; i++) {
+    const c = cx[i], top = 15 - (hgt + (i % 2));
+    if (x === c && y >= top) return sc(CROP_G[0], 0.8 + r() * 0.25);
+    if (stage > 0 && Math.abs(x - c) <= 1 && Math.abs(y - (top + 3)) <= 1) return sc(CROP_G[1], 0.82 + r() * 0.25);
+    if (stage > 1 && Math.abs(x - c) <= 1 && Math.abs(y - (top + 6)) <= 1) return sc(CROP_G[2], 0.82 + r() * 0.2);
+    if (stage === 3 && y >= 13 && Math.abs(x - c) <= 1) return sc(rootCol, 0.8 + r() * 0.25);
+  }
+  return CLEAR;
+};
+for (let s = 0; s < 4; s++) {
+  tile('wheat_' + s, wheatPx(s), 1990 + s);
+  tile('carrot_' + s, rootPx(s, [232, 122, 38]), 1995 + s);
+  tile('potato_' + s, rootPx(s, [158, 112, 66]), 2000 + s);
+}
+const BED_RED = [178, 44, 50], BED_RED_D = [138, 30, 38], BED_WOOD = [126, 92, 54];
+tile('bed_top', (x, y, r) => {
+  if (x === 0 || y === 0 || x === 15 || y === 15) return sc(BED_WOOD, 0.92 + r() * 0.08);
+  if (x % 5 === 0 || y % 5 === 0) return sc(BED_RED_D, 0.9 + r() * 0.1);
+  return sc(BED_RED, 0.88 + r() * 0.16);
+});
+tile('bed_top_head', (x, y, r) => {
+  if (x === 0 || y === 0 || x === 15 || y === 15) return sc(BED_WOOD, 0.92 + r() * 0.08);
+  if (y < 7 && x > 2 && x < 13) return sc([238, 234, 222], (y < 5 ? 1 : 0.9) * (0.95 + r() * 0.05));
+  if (x % 5 === 0 || y % 5 === 0) return sc(BED_RED_D, 0.9 + r() * 0.1);
+  return sc(BED_RED, 0.88 + r() * 0.16);
+});
+tile('bed_side', (x, y, r) => {
+  if (y < 5) return sc(BED_RED, 0.86 + r() * 0.16 - (x % 4 === 0 ? 0.1 : 0));
+  if (y === 5) return sc(BED_RED_D, 0.9);
+  if (x === 0 || x === 15) return sc([110, 80, 48], 0.9 + r() * 0.1);
+  return sc([170, 132, 84], 0.88 + r() * 0.12);
+});
+
 // ---------- crack overlays ----------
 {
   const rr = mulberry(777), paths = [];
@@ -810,6 +866,15 @@ for (const m in MATS) {
   paint(m + '_pickaxe', PICK, hp, o); paint(m + '_axe', AXE, hp, o); paint(m + '_shovel', SHOVEL, hp, o);
   paint(m + '_sword', SWORD, { E: M.o, L: sc(M.c, 1.18), M: sc(M.c, 0.98), D: sc(M.c, 0.72), G: sc(M.o, 1.25), S: handleCol, P: M.o }, { raw: 'ELMDGSP' });
 }
+// hoe: a short right-angled blade on the upper end of the handle
+const HOE = (x, y) => {
+  const a = x - y, c = x + y;
+  if (a >= -15 && a <= 2 && c >= 14 && c <= 16) return 'S';
+  if (a >= 2 && a <= 12 && c >= 10 && c <= 13) return 'H';
+  if (a >= 2 && a <= 4 && c >= 8 && c <= 12) return 'H';
+  return '.';
+};
+for (const m in MATS) paint(m + '_hoe', HOE, { H: jit(MATS[m].c), S: handleCol }, { raw: 'S', out: MATS[m].o });
 paint('stick', (x, y) => { const a = x - y, c = x + y; return a >= -11 && a <= 11 && c >= 14 && c <= 16 ? 'S' : '.'; }, { S: handleCol }, { raw: 'S' });
 const INGOT = [
   '', '', '', '',
@@ -917,6 +982,174 @@ paint('apple', [
     return '.';
   }, { B: jit([236, 232, 212], 0.03) }, { out: [150, 140, 116] });
 }
+// farming drops
+paint('seeds', [
+  '', '', '',
+  '.....ss.........',
+  '....sSSs....ss..',
+  '.....ss....sSSs.',
+  '................',
+  '..........ss....',
+  '...ss....sSSs...',
+  '..sSSs....ss....',
+  '...ss...........',
+  '.......ss.......',
+  '......sSSs......',
+  '.......ss.......'], { s: [126, 178, 74], S: [82, 132, 46] }, { out: [46, 74, 26] });
+paint('wheat', [
+  '', '',
+  '...w...w...w....',
+  '..www.www.www...',
+  '...w...w...w....',
+  '...g...g...g....',
+  '...g..g....g....',
+  '..gg..g...gg....',
+  '...g..gg...g....',
+  '...g...g...g....',
+  '..gg...g..gg....',
+  '...g...g...g....',
+  '...g...g...g....'], { w: jit([224, 188, 78], 0.05), g: jit([166, 138, 52], 0.06) }, { out: [96, 72, 22] });
+paint('carrot', [
+  '', '',
+  '.......g........',
+  '......ggg.......',
+  '.....g.g.g......',
+  '......ggg.......',
+  '.......g........',
+  '......ooo.......',
+  '.....ooooo......',
+  '.....ooooO......',
+  '......ooo.......',
+  '.......o........'], { g: jit([76, 156, 52], 0.06), o: jit([236, 128, 40], 0.05), O: [170, 82, 22] }, { out: [104, 46, 10] });
+paint('potato', [
+  '', '',
+  '.....g...g......',
+  '....ggg.ggg.....',
+  '.....g...g......',
+  '......ooo.......',
+  '.....ooooo......',
+  '....ooOoooo.....',
+  '....ooooooo.....',
+  '.....ooooo......',
+  '......ooo.......'], { g: jit([86, 154, 54], 0.06), o: jit([174, 126, 76], 0.06), O: [124, 86, 52] }, { out: [80, 54, 30] });
+paint('baked_potato', [
+  '', '',
+  '.....g...g......',
+  '....ggg.ggg.....',
+  '.....g...g......',
+  '......OOO.......',
+  '.....OooOo......',
+  '....OoooOoo.....',
+  '....oooOooo.....',
+  '.....ooooo......',
+  '......OOO.......'], { g: [110, 132, 62], o: jit([190, 134, 62], 0.06), O: [134, 84, 34] }, { out: [70, 40, 16] });
+paint('bread', [
+  '', '',
+  '....BBBBBBBB....',
+  '...BbbbbbbbbB...',
+  '..BbbwbbwbbbbB..',
+  '..BbbbbbbbbbbB..',
+  '..BbbwbbwbbbbB..',
+  '..BbbbbbbbbbbB..',
+  '...BbbbbbbbbB...',
+  '....BBBBBBBB....'], { B: [156, 104, 46], b: jit([214, 162, 84], 0.05), w: [244, 214, 148] }, { out: [82, 50, 18] });
+paint('bone_meal', [
+  '', '', '',
+  '.......w........',
+  '....w.www.w.....',
+  '...wwwWwwwWw....',
+  '..wwWwwwwwWww...',
+  '..wwwwwwwwwww...',
+  '...wwwwwwwww....',
+  '....wwwwwww.....'], { w: jit([226, 222, 204], 0.04), W: [252, 250, 242] }, { out: [138, 132, 112] });
+paint('bed', [
+  '', '',
+  '..WWWWWWWWWWWW..',
+  '..WwwwwwwwwwwW..',
+  '..WwwwwwwwwwwW..',
+  '..WwwwwwwwwwwW..',
+  '..WwwwwwwwwwwW..',
+  '..RRRRRRRRRRRR..',
+  '..RrrrrrrrrrrR..',
+  '..RrrrrrrrrrrR..',
+  '..RrrrrrrrrrrR..',
+  '..RrrrrrrrrrrR..',
+  '..RRRRRRRRRRRR..'], { W: [226, 222, 208], w: jit([244, 240, 230], 0.03), R: [138, 30, 38], r: jit([184, 48, 54], 0.05) }, { out: [78, 44, 26] });
+// armour icons (same silhouette per piece, tinted per material)
+const ARMOR_MATS = {
+  leather: { c: [168, 112, 72], d: [104, 62, 34] }, iron: { c: [224, 224, 224], d: [116, 116, 116] },
+  gold: { c: [248, 214, 74], d: [158, 110, 18] }, diamond: { c: [102, 236, 218], d: [28, 138, 126] } };
+const ARMOR_SRC = {
+  helmet: ['', '', '....HHHHHHHH....', '...HHHHHHHHHH...', '..HHHHHHHHHHHH..', '..HHHHHHHHHHHH..', '..HHHH....HHHH..', '..HHHH....HHHH..', '..HHHH....HHHH..', '..HHHH....HHHH..', '..DDDD....DDDD..'],
+  chestplate: ['', '..HHHH....HHHH..', '.HHHHHHHHHHHHHH.', '.HHHHHHHHHHHHHH.', '.HHHHHHHHHHHHHH.', '.HHHHHHHHHHHHHH.', '..HHHHHHHHHHHH..', '..HHHHHHHHHHHH..', '..HHHHHHHHHHHH..', '..HHHHHHHHHHHH..', '..DDDDDDDDDDDD..'],
+  leggings: ['', '..HHHHHHHHHHHH..', '..HHHHHHHHHHHH..', '..HHHHHHHHHHHH..', '..HHHHHHHHHHHH..', '..DDDDDDDDDDDD..', '..HHHH..HHHHHH..', '..HHHH..HHHHHH..', '..HHHH..HHHHHH..', '..HHHH..HHHHHH..', '..HHHH..HHHHHH..', '..DDDD..DDDDDD..'],
+  boots: ['', '', '', '..HHHH....HHHH..', '..HHHH....HHHH..', '..HHHH....HHHH..', '..HHHH....HHHH..', '..HHHH....HHHH..', '..HHHH....HHHH..', '..HHHHHHHHHHHH..', '..DDDDDDDDDDDD..'],
+};
+for (const m in ARMOR_MATS) {
+  const P = ARMOR_MATS[m];
+  for (const p in ARMOR_SRC) paint(m + '_' + p, ARMOR_SRC[p], { H: jit(P.c, 0.04), D: P.d }, { out: P.d });
+}
+// ranged / fishing / shears
+paint('bow', [
+  '', '',
+  '.........BB.....',
+  '.......BBBs.....',
+  '.....BB..s......',
+  '....BB...s......',
+  '...BB....s......',
+  '..BB.....s......',
+  '..BB.....s......',
+  '.BB......s......',
+  '.BB......s......',
+  '.BB......s......',
+  '..BB.....s......',
+  '..BB.....s......',
+  '...BB....s......',
+  '....BB...s......',
+  '.....BBBBs......'], { B: jit([150, 108, 58], 0.05), s: [232, 232, 220] }, { out: [66, 44, 20] });
+paint('shears', [
+  '', '',
+  '..BB........BB..',
+  '.BBB........BBB.',
+  '.BB..........BB.',
+  '..BB........BB..',
+  '...BB......BB...',
+  '....BB....BB....',
+  '.....BB..BB.....',
+  '......BBBB......',
+  '.......PP.......',
+  '......BBBB......',
+  '.....BB..BB.....',
+  '....BB....BB....',
+  '...BB......BB...',
+  '..BB........BB..',
+  '.BB..........BB.'], { B: jit([206, 210, 216], 0.04), P: [54, 58, 64] }, { out: [72, 76, 84] });
+paint('fishing_rod', [
+  '', '',
+  '............r...',
+  '...........rr...',
+  '..........ss....',
+  '.........s......',
+  '........s.......',
+  '.......s........',
+  '......s.........',
+  '.....B..........',
+  '....B...........',
+  '...B............',
+  '..B.............',
+  '..B.............',
+  '.B..............',
+  'B...............'], { B: jit([150, 108, 58], 0.05), s: [228, 228, 216], r: [224, 54, 54] }, { out: [66, 44, 20] });
+const fishSprite = (name, body, tail, dark) => paint(name, (x, y) => {
+  const dx = (x - 9) / 5.6, dy = (y - 7) / 3.3;
+  if (dx * dx + dy * dy <= 1) return x === 7 && y === 6 ? 'e' : 'b';
+  if (x >= 2 && x < 6 && Math.abs(y - 7) <= (6 - x) * 0.65 + 0.4) return 't';
+  return '.';
+}, { b: jit(body, 0.05), t: jit(tail, 0.05), e: [22, 26, 32] }, { out: dark });
+fishSprite('cod', [126, 154, 174], [90, 120, 140], [54, 74, 88]);
+fishSprite('cooked_cod', [198, 164, 112], [158, 124, 76], [104, 76, 40]);
+fishSprite('salmon', [222, 112, 92], [188, 80, 70], [126, 48, 40]);
+fishSprite('cooked_salmon', [204, 136, 84], [170, 104, 58], [110, 62, 28]);
 paint('string', [
   '', '',
   '..........ss....',
@@ -1048,18 +1281,25 @@ tile('ancient_debris_top', (x, y, r) => {
   return sc(Math.floor(d * 0.9) % 2 ? [110, 80, 72] : [84, 58, 52], 0.8 + r() * 0.15);
 });
 // magma: dark crust plates separated by glowing cracks (re-painted in animateTextures for a slow pulse)
+// The 9 crack centres are unrolled with their 3x3 tile-wrap copies once per repaint, and the per-pixel search compares
+// squared distances (one sqrt pair at the end, not 81 Math.hypot calls); the pixel writes reuse one array. Same pixels.
 const magmaFn = ph => {
-  const rr = mulberry(9711), pts = [];
-  for (let i = 0; i < 9; i++) pts.push([rr() * 16, rr() * 16]);
+  const rr = mulberry(9711), xs = new Float32Array(81), ys = new Float32Array(81), out = [0, 0, 0, 255];
+  for (let i = 0; i < 9; i++) {
+    const px = rr() * 16, py = rr() * 16; let n = i * 9;
+    for (let ox = -16; ox <= 16; ox += 16) for (let oy = -16; oy <= 16; oy += 16) { xs[n] = px + ox; ys[n] = py + oy; n++; }
+  }
   return (x, y, r) => {
-    let d1 = 99, d2 = 99;
-    for (const p of pts) for (let ox = -16; ox <= 16; ox += 16) for (let oy = -16; oy <= 16; oy += 16) {
-      const d = Math.hypot(x + 0.5 - p[0] - ox, y + 0.5 - p[1] - oy); if (d < d1) { d2 = d1; d1 = d; } else if (d < d2) d2 = d;
+    const X = x + 0.5, Y = y + 0.5; let d1 = 1e9, d2 = 1e9;
+    for (let i = 0; i < 81; i++) {
+      const dx = X - xs[i], dy = Y - ys[i], d = dx * dx + dy * dy;
+      if (d < d1) { d2 = d1; d1 = d; } else if (d < d2) d2 = d;
     }
-    const e = d2 - d1, pulse = 0.85 + 0.15 * Math.sin(ph * 2 + x * 0.4 + y * 0.3);
-    if (e < 1.2) return sc([255, 150, 40], (1.05 - e * 0.35) * pulse);
-    if (e < 2.0) return sc([200, 70, 20], 0.8 * pulse);
-    return sc([74, 28, 16], 0.75 + noise2(x / 2, y / 2, 972) * 0.3 + r() * 0.08);
+    const e = Math.sqrt(d2) - Math.sqrt(d1), pulse = 0.85 + 0.15 * Math.sin(ph * 2 + x * 0.4 + y * 0.3);
+    if (e < 1.2) { const f = (1.05 - e * 0.35) * pulse; out[0] = 255 * f; out[1] = 150 * f; out[2] = 40 * f; }
+    else if (e < 2.0) { const f = 0.8 * pulse; out[0] = 200 * f; out[1] = 70 * f; out[2] = 20 * f; }
+    else { const f = 0.75 + noise2(x / 2, y / 2, 972) * 0.3 + r() * 0.08; out[0] = 74 * f; out[1] = 28 * f; out[2] = 16 * f; }
+    return out;
   };
 };
 tile('magma', magmaFn(0));
@@ -1226,9 +1466,9 @@ function tileUV(t) { return [(t % ATLAS_N) / ATLAS_N, 1 - (Math.floor(t / ATLAS_
 const ICONS = {};
 function iconFor(id) {
   if (ICONS[id]) return ICONS[id];
-  const d = HOST.itemDef(id), cv = document.createElement('canvas'); cv.width = cv.height = 32;
+  const d = itemDef(id), cv = document.createElement('canvas'); cv.width = cv.height = 32;
   const g = cv.getContext('2d'); g.imageSmoothingEnabled = false;
-  if (HOST.isBlockId(id) && d.shape === 'cube') {
+  if (isBlockId(id) && d.shape === 'cube') {
     const w = 26, t = d.t, side = d.front ?? t[1];
     const face = (tl, m, shade) => {
       g.setTransform(...m);
@@ -1238,7 +1478,7 @@ function iconFor(id) {
     face(side, [w / 32, w / 64, 0, w / 32, 16 - w / 2, 3 + w / 4], 0.2);
     face(t[1], [w / 32, -w / 64, 0, w / 32, 16, 3 + w / 2], 0.4);
     face(t[0], [w / 32, w / 64, -w / 32, w / 64, 16, 3], 0);
-  } else if (HOST.isBlockId(id) && d.shape === 'box' && !d.icon && d.conn !== 3) {
+  } else if (isBlockId(id) && d.shape === 'box' && !d.icon && d.conn !== 3) {
     // isometric sub-box icon: same projection as the cube icon; each visible face draws the matching part of its tile
     const w = 26, P = (X, Y, Z) => [16 + (X - Z) * w / 2, 3 + w / 2 + (X + Z) * w / 4 - Y * w / 2];
     // per visible face: tile, shade, inverse positional UV (u,v -> 3D point on the face plane at `c`), box extents -> uv rect
@@ -1258,7 +1498,7 @@ function iconFor(id) {
     }
     g.setTransform(1, 0, 0, 1, 0, 0);
   } else {
-    const tl = HOST.isBlockId(id) ? (d.icon ? TILE[d.icon] : d.t[1]) : d.tile;
+    const tl = isBlockId(id) ? (d.icon ? TILE[d.icon] : d.t[1]) : d.tile;
     g.drawImage(atlas, tileX(tl), tileY(tl), 16, 16, 0, 0, 32, 32);
   }
   return ICONS[id] = cv.toDataURL();

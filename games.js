@@ -170,7 +170,7 @@ window.MINIPLAY_GAMES = [
     "accent": "#76b852",
     "preview": "Games/mc/preview.png",
     "heavy": false,
-    "cacheBust": null
+    "cacheBust": "v=20261206a"
   },
   {
     "id": "bombergirl",

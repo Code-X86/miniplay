@@ -1,6 +1,6 @@
 'use strict';
 // ================= INVENTORY MODEL =================
-const inv = { slots: new Array(36).fill(null) }; // 0-8 hotbar, 9-35 main
+const inv = { slots: new Array(36).fill(null), armor: new Array(4).fill(null) }; // 0-8 hotbar, 9-35 main; armour: helmet, chest, legs, boots
 let cursor = null, sel = 0, hudDirty = true;
 function stack(id, count = 1, dur) { const s = { id, count }; const d = itemDef(id); if (d.dur) s.dur = dur ?? d.dur; return s; }
 function sameKind(a, b) { return a && b && a.id === b.id && !a.dur && !b.dur; }
@@ -14,6 +14,13 @@ function addItem(id, count, dur) {
 }
 function order() { const o = []; for (let i = 0; i < 36; i++) o.push(i); return o; }
 function countItem(id) { return inv.slots.reduce((n, s) => n + (s && s.id === id ? s.count : 0), 0); }
+function takeItem(id, n = 1) {
+  for (let i = 0; i < 36 && n > 0; i++) {
+    const s = inv.slots[i]; if (!s || s.id !== id) continue;
+    const mv = Math.min(s.count, n); s.count -= mv; n -= mv; if (!s.count) inv.slots[i] = null;
+  }
+  hudDirty = true; return n;
+}
 function held() { return inv.slots[sel]; }
 function consumeHeld(n = 1) { const s = inv.slots[sel]; if (!s) return; s.count -= n; if (s.count <= 0) inv.slots[sel] = null; hudDirty = true; }
 function damageHeld() {
@@ -52,8 +59,55 @@ function mkSlot(arr, i, kind, extra) {
   return el;
 }
 function grid(cols, els) { const g = document.createElement('div'); g.className = 'sgrid'; g.style.gridTemplateColumns = `repeat(${cols},44px)`; els.forEach(e => g.appendChild(e)); return g; }
+// ================= CHEST LID ANIMATION =================
+let chestFx = null, chestLidTex = null;
+function chestLidTexture() {
+  if (chestLidTex) return chestLidTex;
+  const cv = document.createElement('canvas'); cv.width = cv.height = 16;
+  cv.getContext('2d').drawImage(atlas, tileX(TILE.chest_top), tileY(TILE.chest_top), 16, 16, 0, 0, 16, 16);
+  chestLidTex = new THREE.CanvasTexture(cv); chestLidTex.magFilter = THREE.NearestFilter; chestLidTex.minFilter = THREE.NearestFilter;
+  return chestLidTex;
+}
+function chestOpenFx(cont) {
+  if (!cont || !cont.at) return;
+  if (!chestFx) {
+    const group = new THREE.Group();
+    const lid = new THREE.Mesh(new THREE.BoxGeometry(0.94, 0.16, 0.94), new THREE.MeshBasicMaterial({ map: chestLidTexture(), color: 0xc8ae86 }));
+    lid.position.set(0, -0.08, -0.47); group.add(lid); scene.add(group);
+    chestFx = { group, t: 0, open: false };
+  }
+  const [x, y, z] = cont.at, cx = x + 0.5, cz = z + 0.5;
+  // hinge on the side opposite the chest's front, so the lid opens away from the front face
+  const id = getBlock(x, y, z), cdir = B[id] && B[id].chestDir;
+  let backX, backZ, yaw;
+  if (Number.isInteger(cdir)) {
+    const front = HDIR[cdir], back = HDIR[HOPP[cdir]];
+    backX = back[0]; backZ = back[1];
+    yaw = Math.atan2(-front[0], -front[1]);
+  } else {                                   // fallback for an unknown block: hinge away from the player
+    let dx = player.pos.x - cx, dz = player.pos.z - cz;
+    const d = Math.hypot(dx, dz) || 1; dx /= d; dz /= d;
+    backX = -dx; backZ = -dz; yaw = Math.atan2(-dx, -dz);
+  }
+  chestFx.group.position.set(cx + backX * 0.5, y + 1.0, cz + backZ * 0.5);
+  chestFx.group.rotation.set(0, yaw, 0);
+  chestFx.t = 0; chestFx.open = true; chestFx.group.visible = true;
+  if (typeof snd === 'function') snd(190, 0.16, 0.28, x + 0.5, y + 0.7, z + 0.5);
+}
+function chestCloseFx() { if (chestFx && chestFx.open) { chestFx.open = false; if (typeof snd === 'function') snd(150, 0.12, 0.22, chestFx.group.position.x, chestFx.group.position.y - 0.3, chestFx.group.position.z - 0.5); } }
+function tickChestAnim(dt) {
+  if (!chestFx || !chestFx.group.visible) return;
+  const target = chestFx.open ? 1 : 0;
+  chestFx.t += (target - chestFx.t) * Math.min(1, dt * 12);
+  if (Math.abs(target - chestFx.t) < 0.005) chestFx.t = target;
+  chestFx.group.rotation.x = chestFx.t * 1.68;
+  const lit = 0.35 + 0.65 * (typeof dayLight === 'number' ? dayLight : 1);
+  chestFx.group.children[0].material.color.setRGB(0.78 * lit, 0.68 * lit, 0.53 * lit);
+  if (!chestFx.open && chestFx.t === 0) chestFx.group.visible = false;
+}
 function openScreen(type, cont) {
   if (screen) closeScreen(true);
+  if (type === 'chest') chestOpenFx(cont); else chestCloseFx();
   const creative = world.mode === 'creative' && type === 'inventory';
   screen = { type, cont, craftW: type === 'table' ? 3 : 2 };
   screen.craft = new Array(screen.craftW * screen.craftW).fill(null);
@@ -61,6 +115,10 @@ function openScreen(type, cont) {
   screenEl.innerHTML = '';
   const panel = document.createElement('div'); panel.className = 'panel';
   const title = t => { const h = document.createElement('div'); h.className = 'ptitle'; h.textContent = t; panel.appendChild(h); };
+  const addArmor = () => {
+    const lab = document.createElement('div'); lab.className = 'plabel'; lab.textContent = 'Armor'; panel.appendChild(lab);
+    panel.appendChild(grid(4, inv.armor.map((_, i) => mkSlot(inv.armor, i, 'armor'))));
+  };
   if (creative) {
     title('Creative Inventory');
     const search = document.createElement('input'); search.className = 'search'; search.placeholder = 'Search items...';
@@ -75,8 +133,10 @@ function openScreen(type, cont) {
       box.appendChild(grid(9, ids.map(id => { const el = mkSlot(null, 0, 'creative', { id }); el.innerHTML = slotInner({ id, count: 1 }); return el; })));
     };
     search.oninput = fill; search.onkeydown = e => { e.stopPropagation(); if (e.key === 'Escape') { e.preventDefault(); closeScreen(); } }; fill();
+    addArmor();
   } else if (type === 'inventory' || type === 'table') {
     title(type === 'table' ? 'Crafting Table' : 'Crafting');
+    addArmor();
     const row = document.createElement('div'); row.className = 'crow';
     row.appendChild(grid(screen.craftW, screen.craft.map((_, i) => mkSlot(screen.craft, i, 'craft'))));
     const arrow = document.createElement('div'); arrow.className = 'arrow'; arrow.textContent = '➜'; row.appendChild(arrow);
@@ -111,6 +171,8 @@ function closeScreen(noLock) {
   for (let i = 0; i < screen.craft.length; i++) if (screen.craft[i]) { returnToInv(screen.craft[i]); screen.craft[i] = null; }
   if (cursor) { returnToInv(cursor); cursor = null; }
   screen = null; screenEl.style.display = 'none'; cursorEl.style.display = 'none'; tipEl.style.display = 'none';
+  chestCloseFx();
+  if (noLock && chestFx) { chestFx.open = false; chestFx.t = 0; chestFx.group.rotation.x = 0; chestFx.group.visible = false; }
   hudDirty = true;
   if (!noLock) lockPointer();
 }
@@ -127,6 +189,16 @@ function clickSlot(ref, button, shift) {
     else if (shift) addItem(ref.id, maxStack(ref.id));
     else cursor = stack(ref.id, button === 2 ? 1 : maxStack(ref.id));
     return refreshScreen();
+  }
+  if (kind === 'armor') {
+    const cur = arr[i], arm = cursor ? itemDef(cursor.id).armor : null;
+    if (cursor && (!arm || arm.slot !== i)) return;
+    if (cur && (!itemDef(cur.id).armor || itemDef(cur.id).armor.slot !== i)) return;
+    if (!cur && !cursor) return;
+    if (!cursor) { cursor = cur; arr[i] = null; }
+    else if (!cur) { arr[i] = cursor; cursor = null; }
+    else { arr[i] = cursor; cursor = cur; }
+    hudDirty = true; return refreshScreen();
   }
   if (kind === 'output') {
     let res = craftResult(); if (!res) return;
@@ -155,6 +227,7 @@ function clickSlot(ref, button, shift) {
   }
   if (shift) {
     if (!s) return;
+    if (arr === inv.slots) { const ar = itemDef(s.id).armor; if (ar && !inv.armor[ar.slot]) { inv.armor[ar.slot] = s; arr[i] = null; hudDirty = true; return refreshScreen(); } }
     let dest, idxs;
     if (arr === inv.slots) {
       if (screen.type === 'chest') { dest = screen.cont.slots; idxs = range(0, 27); }
@@ -215,14 +288,14 @@ function tickFurnaces(dt) {
     if (f.burn <= 0 && canCook && fuel && fuelOf(fuel.id)) { f.burn = f.burnMax = fuelOf(fuel.id); fuel.count--; if (!fuel.count) f.slots[1] = null; }
     if (f.burn > 0 && canCook) {
       f.cook += dt;
-      if (f.cook >= 10) { f.cook = 0; inp.count--; if (!inp.count) f.slots[0] = null; if (out) out.count++; else f.slots[2] = stack(res, 1); }
+      if (f.cook >= 10) { f.cook = 0; inp.count--; if (!inp.count) f.slots[0] = null; if (out) out.count++; else f.slots[2] = stack(res, 1); if (world.mode === 'survival' && typeof gainXP === 'function') gainXP(0.1); }
     } else f.cook = Math.max(0, f.cook - dt * 2);
     const lit = f.burn > 0;
     if (lit !== !!f.lit) {
       const [x, y, z] = key.split(',').map(Number);
       if (chunks.has(ck(x >> 4, z >> 4))) { // unloaded: retry once the chunk is back, so block and state stay in sync
         const cur = getBlock(x, y, z);
-        // only remember the state once the furnace block is really there (on LAN its contents can arrive before the block)
+        // only remember the state once the furnace block is really there (contents can arrive before the block in old saves)
         if (cur === BL.furnace || cur === BL.furnace_lit) { f.lit = lit; if (cur !== (lit ? BL.furnace_lit : BL.furnace)) setBlock(x, y, z, lit ? BL.furnace_lit : BL.furnace); }
       }
     }
@@ -245,12 +318,17 @@ const HUDI = {
   bubble: pixIcon(BUBBLE, { o: '#136', b: '#39f', w: '#fff' }),
 };
 const hotbarEl = document.getElementById('hotbar'), heartsEl = document.getElementById('hearts'), foodEl = document.getElementById('food'), airEl = document.getElementById('air');
+const xpWrapEl = document.getElementById('xpwrap'), xpFillEl = document.getElementById('xpfill'), xpLevelEl = document.getElementById('xplevel');
 const hotSlots = range(0, 9).map(i => { const el = document.createElement('div'); el.className = 'slot'; hotbarEl.appendChild(el); return el; });
 function renderHUD() {
   hotSlots.forEach((el, i) => { el.className = 'slot' + (i === sel ? ' sel' : ''); el.innerHTML = slotInner(inv.slots[i]); });
   const surv = world.mode === 'survival';
   heartsEl.style.display = foodEl.style.display = surv ? 'flex' : 'none';
+  xpWrapEl.style.display = surv ? 'flex' : 'none';
   if (surv) {
+    const need = xpNeed(player.xpLevel || 0);
+    xpFillEl.style.width = Math.max(0, Math.min(100, (player.xp || 0) / need * 100)) + '%';
+    xpLevelEl.textContent = player.xpLevel || 0;
     const icons = (v, full, half, empty) => range(0, 10).map(i => `<img src="${v >= i * 2 + 2 ? full : v >= i * 2 + 1 ? half : empty}">`).join('');
     heartsEl.innerHTML = icons(Math.ceil(player.health), HUDI.heart, HUDI.heartHalf, HUDI.heartEmpty);
     heartsEl.classList.toggle('low', player.health <= 4);
@@ -293,7 +371,7 @@ function findItem(name) {
   return all.find(d => d.key === name || d.n.toLowerCase() === name.replace(/_/g, ' ')) || all.find(d => d.key.includes(name) || d.n.toLowerCase().includes(name.replace(/_/g, ' ')));
 }
 const COMMANDS = {
-  help: () => chat(!devUnlocked ? '§eCommands: /seed, /pos, /spawn, /kill, /clear, /list, /mod, /devmode (dev commands)' : '§eCommands: /gamemode <survival|creative>, /time set <day|night|noon|midnight>, /give <item> [n], /tp <x> <y> <z>, /summon <pig|cow|sheep|zombie|skeleton|creeper>, /kill, /heal, /feed, /clear, /seed, /spawn, /killall, /pos, /weather <clear|rain|thunder|snow>'),
+  help: () => chat(!devUnlocked ? '§eCommands: /seed, /pos, /spawn, /kill, /clear, /list, /devmode (dev commands)' : '§eCommands: /gamemode <survival|creative>, /time set <day|night|noon|midnight>, /give <item> [n], /tp <x> <y> <z>, /summon <pig|cow|sheep|zombie|skeleton|creeper>, /kill, /heal, /feed, /clear, /seed, /spawn, /killall, /pos, /weather <clear|rain|thunder|snow>'),
   gamemode: a => { const m = (a[0] || '').startsWith('c') || a[0] === '1' ? 'creative' : 'survival'; setGameMode(m); chat('§7Set game mode to ' + m); },
   gm: a => COMMANDS.gamemode(a),
   time: a => { const v = { day: 0.02, noon: 0.25, sunset: 0.48, night: 0.55, midnight: 0.75, sunrise: 0.98 }[a[1]] ?? parseFloat(a[1]); if (isNaN(v)) return chat('§cUsage: /time set day|night|noon|midnight'); time = ((v % 1) + 1) % 1; chat('§7Set the time'); },
@@ -311,7 +389,7 @@ const COMMANDS = {
   spawn: () => { player.pos.set(...player.spawn); player.vel.set(0, 0, 0); chat('§7Teleported to spawn'); },
 };
 // Dev commands are locked until /devmode and the right code (remembered in this browser).
-const FREE_CMDS = new Set(['help', 'devmode', 'seed', 'pos', 'spawn', 'kill', 'clear', 'list', 'kick', 'rename', 'mod', 'tp', 'offload']);
+const FREE_CMDS = new Set(['help', 'devmode', 'seed', 'pos', 'spawn', 'kill', 'clear', 'list', 'tp']);
 let devUnlocked = false, devAsking = false;
 try { devUnlocked = localStorage.getItem('bc-devmode') === '1'; } catch (e) {}
 COMMANDS.devmode = a => {
@@ -323,8 +401,7 @@ function devCode(code) {
   devAsking = false;
   if (String(code).trim().toLowerCase() !== 'rubberduck') return chat('§cWrong code.');
   devUnlocked = true; try { localStorage.setItem('bc-devmode', '1'); } catch (e) {}
-  if (typeof NET !== 'undefined' && NET.connected) NET.devmode(); // the server checks it too (lifts the limits)
-  chat('§aDev mode on: every command is unlocked. Type /help.');
+  chat('§aDev mode on: every command is unlocked. Type /help.');   // local only: there is no server-side limit to lift
 }
 function submitChat(v) {
   if (devAsking && !v.startsWith('/')) return devCode(v); // the code never goes to chat
@@ -355,6 +432,7 @@ function tipHTML(s) {
   if (d.dur) { const cur = s.dur ?? d.dur; h += `<br><span style="color:hsl(${cur / d.dur * 120},80%,60%);font-size:12px">Durability: ${cur} / ${d.dur}</span>`; }
   if (d.dmg) h += `<br><span style="color:#5ff;font-size:12px">+${d.dmg} Attack Damage</span>`;
   if (d.food) h += `<br><span style="color:#fa0;font-size:12px">Food: +${d.food} (${(d.food / 2).toFixed(1)} drumsticks)</span>`;
+  if (d.armor) h += `<br><span style="color:#9cf;font-size:12px">+${d.armor.points} Armor</span>`;
   if (d.tool && d.tool.type) h += `<br><span style="color:#aaa;font-size:12px">${d.tool.type[0].toUpperCase() + d.tool.type.slice(1)}, tier ${d.tool.tier}</span>`;
   if (isBlockId(s.id) && d.light) h += `<br><span style="color:#ff5;font-size:12px">Light ${d.light}</span>`;
   return h;

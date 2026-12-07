@@ -21,9 +21,14 @@ const CF_BOXES = [[0, 0, 1 / 16, 1, 4 / 16, 5 / 16, 0], [0, 0, 11 / 16, 1, 4 / 1
   [1 / 16, 3 / 16, 0, 5 / 16, 7 / 16, 1, 2], [11 / 16, 3 / 16, 0, 15 / 16, 7 / 16, 1, 2], [4 / 16, 0, 4 / 16, 12 / 16, 1 / 16, 12 / 16, -1]];
 const CF_T = { bark: TILE.campfire_bark, end: TILE.campfire_end, endLit: TILE.campfire_end_lit, ember: TILE.campfire_ember, ash: TILE.campfire_ash };
 const TORCH_MIN = [7 / 16, 0, 7 / 16], TORCH_MAX = [9 / 16, 10 / 16, 9 / 16];
+const FRONT_DIRS = [[-1, 0], [1, 0], [0, -1], [0, 1]];   // 0 -x, 1 +x, 2 -z, 3 +z
 function faceTile(b, f) {
   if (f.d[1] > 0) return b.t[0];
   if (f.d[1] < 0) return b.t[2];
+  if (b.front !== undefined && b.frontDir !== undefined) {
+    const dir = FRONT_DIRS[b.frontDir];
+    return f.d[0] === dir[0] && f.d[2] === dir[1] ? b.front : b.t[1];
+  }
   if (b.front !== undefined && f.d[2] !== 0) return b.front;
   return b.t[1];
 }
@@ -39,17 +44,44 @@ function blockLight(px, py, pz, L) {
   }
   return Math.min(1, m + 0.3 * (s - m));
 }
-const MAT_OF = HOST.B.map(b => !b ? 0 : b.key === 'mirror' ? 8 : b.key === 'lava' ? 6 : b.leaves ? 1 : b.shape === 'cross' ? 2 :
+const MAT_OF = B.map(b => !b ? 0 : b.key === 'mirror' ? 8 : b.key === 'lava' ? 6 : b.leaves ? 1 : b.shape === 'cross' ? 2 :
   /_ore$|stone_bricks/.test(b.key) ? 4 : /^(ice|glass|obsidian|amethyst_block|packed_ice|calcite)$/.test(b.key) ? 5 : 0);
+// Per-light style: [r, g, b, flicker 0..1, slow]. Colours are the light a block casts (not the texture colour) and the
+// flicker amount is only non-zero for fire-like sources. Used by the chunk shader's point lights and by the emissive
+// flag carried in aLight.z (2 + flicker) so glowstone stays steady while a torch breathes.
+const LIGHT_STYLE = B.map(b => {
+  if (!b || !b.light) return [1.0, 0.8, 0.6, 0, 0];
+  switch (b.key) {
+    case 'torch': case 'fire': case 'campfire': case 'jack_o_lantern': return [1.0, 0.52, 0.18, 0.55, 0];
+    case 'furnace_lit': return [1.0, 0.55, 0.22, 0.34, 0];
+    case 'lava': case 'magma_block': return [1.0, 0.32, 0.06, 0.30, 1];
+    case 'lantern': case 'lantern_hanging': return [1.0, 0.70, 0.38, 0, 0];
+    case 'glowstone': return [1.0, 0.85, 0.55, 0, 0];
+    case 'sea_lantern': return [0.60, 0.95, 1.0, 0, 0];
+    case 'shroomlight': return [1.0, 0.62, 0.28, 0, 0];
+    case 'redstone_lamp': return [1.0, 0.50, 0.32, 0, 0];
+    case 'glow_berries': return [0.50, 1.0, 0.55, 0, 0];
+    case 'glow_mushroom': return [0.42, 1.0, 0.66, 0, 0];
+    case 'amethyst_cluster': return [0.70, 0.45, 1.0, 0, 0];
+    case 'end_rod': return [1.0, 0.96, 0.85, 0, 0];
+    case 'crying_obsidian': return [0.50, 0.28, 1.0, 0, 0];
+    case 'nether_portal': case 'nether_portal_z': return [0.60, 0.28, 1.0, 0, 0];
+    case 'end_portal': return [0.80, 1.0, 0.90, 0, 0];
+    case 'end_portal_frame': return [0.80, 0.90, 0.60, 0, 0];
+    case 'chorus_flower': return [0.75, 0.50, 1.0, 0, 0];
+    default: return [1.0, 0.80, 0.60, 0, 0];
+  }
+});
+const FLICK_OF = Float32Array.from(LIGHT_STYLE.map(s => s[3]));
 // aVar.z: 1 = biome-tinted (grass tops, leaves, cross plants), 2 = parallax relief material. Classified by flags so new blocks just work.
-const TINT_OF = HOST.B.map(b => !b ? 0 : (b.leaves || b.shape === 'cross') && !b.notint ? 1 : 0);
-const RELIEF_OF = HOST.B.map(b => !b || b.shape !== 'cube' || b.liquid || b.leaves || b.light > 0 ? 0 :
+const TINT_OF = B.map(b => !b ? 0 : (b.leaves || b.shape === 'cross') && !b.notint ? 1 : 0);
+const RELIEF_OF = B.map(b => !b || b.shape !== 'cube' || b.liquid || b.leaves || b.light > 0 ? 0 :
   /^(ice|glass|obsidian|amethyst_block|packed_ice|calcite)$/.test(b.key) ? 0 : /stone|cobble|brick|plank|log|_ore$|gravel|wood|bookshelf|furnace|crafting/.test(b.key) ? 1 : 0);
-const GRASS_TOP = HOST.B.map(b => !!b && /grass/.test(b.key) && b.shape === 'cube');
+const GRASS_TOP = B.map(b => !!b && /grass/.test(b.key) && b.shape === 'cube');
 const wCH = new Float32Array(4);
-const OCC_OF = new Uint8Array(HOST.B.length), SOLID_OF = new Uint8Array(HOST.B.length);
-HOST.B.forEach((b, i) => { if (b) { OCC_OF[i] = b.occ ? 1 : 0; SOLID_OF[i] = b.solid ? 1 : 0; } });
-const NSEC = HOST.CH >> 4;
+const OCC_OF = new Uint8Array(B.length), SOLID_OF = new Uint8Array(B.length);
+B.forEach((b, i) => { if (b) { OCC_OF[i] = b.occ ? 1 : 0; SOLID_OF[i] = b.solid ? 1 : 0; } });
+const NSEC = CH >> 4;
 // face -> which world axis/direction the tile's u and v run along (mirror frame edge mask, greedy texture repeat)
 const FACE_UV = FACES.map(f => {
   const pick = k => { for (const ax of [f.a, f.b]) { if (f.c.every(cc => cc[ax] === cc[k])) return [ax, 1]; if (f.c.every(cc => cc[ax] === 1 - cc[k])) return [ax, -1]; } return [f.a, 1]; };
@@ -148,7 +180,6 @@ function gqFlush(mb, sec, bx, bz, tol) {
 const TUV = []; let TUV_N = 0;
 function tileUVc(t) { return TUV[t] || (TUV[t] = tileUV(t)); }
 function meshCore(inp) {
-  const CH = HOST.CH, WATER_COL = HOST.WATER_COL, WATER_PAL = HOST.WATER_PAL, CS = HOST.CS, B = HOST.B, shapeBoxes = HOST.shapeBoxes, COVER = HOST.COVER, WATER_LVL = HOST.WATER_LVL;   // host data, read once per call (hot loops below)
   if (TUV_N !== ATLAS_N) { TUV.length = 0; TUV_N = ATLAS_N; }
   const { vol, hm, maxY, bx, bz, warm, vari, swamp: swampW, lights, mirId } = inp;
   const lod = !!inp.lod, greedy = !!inp.greedy || lod, gTol = lod ? 0.3 : 0.02;
@@ -217,7 +248,7 @@ function meshCore(inp) {
             for (let a = 0; a < 3; a++) P[a] = cc[a] ? bb[a + 3] : bb[a];
             const uu = fu[1] > 0 ? P[fu[0]] : 1 - P[fu[0]], vv = fu[3] > 0 ? P[fu[2]] : 1 - P[fu[2]];
             mbVert(mb0, wx + P[0], y + P[1], wz + P[2], tu + (uu * 0.996 + 0.002) / ATLAS_N, tv + (vv * 0.996 + 0.002) / ATLAS_N,
-              glow ? 1 : f.s, glow ? 1 : sky, glow ? 2 : Math.max(bl, lit ? 0.85 : 0), 0, cv0, cv1, 0);
+              glow ? 1 : f.s, glow ? 1 : sky, glow ? 2 + FLICK_OF[id] : Math.max(bl, lit ? 0.85 : 0), 0, cv0, cv1, 0);
           }
           mbQuadIdx(mb0, base, false);
         }
@@ -317,7 +348,7 @@ function meshCore(inp) {
               case 2: fu = lx; fv = 1 - lz; break; case 3: fu = 1 - lx; fv = lz; break;
               case 4: fu = 1 - lx; fv = ly - vo; break; default: fu = lx; fv = ly - vo;
             }
-            let l0 = 1, l1 = 1, l2 = 2;
+            let l0 = 1, l1 = 1, l2 = 2 + FLICK_OF[id];
             if (!glow) { l0 = f.s * AOL[ao[k]]; l1 = sky; l2 = nL ? blockLight(vx + fd[0] * 0.5, vy + fd[1] * 0.5, vz + fd[2] * 0.5, lts) : 0; }
             mbVert(mb0, vx, vy, vz, tu + (fu * 0.996 + 0.002) / ATLAS_N, tv + (fv * 0.996 + 0.002) / ATLAS_N, l0, l1, l2, mat, cv0, cv1, 0);
           }
@@ -377,7 +408,7 @@ function meshCore(inp) {
       const sky = softSkyL(cellX, cellY, cellZ);
       for (let k = 0; k < 4; k++) {
         const cc = f.c[k], vx = wx + cc[0], vy = y + (lowTop && cc[1] ? (L ? wCH[cc[0] * 2 + cc[2]] : 0.875) : cc[1]), vz = wz + cc[2];
-        let l0 = 1, l1 = 1, l2 = 2;
+        let l0 = 1, l1 = 1, l2 = 2 + FLICK_OF[id];
         if (!glow) { l0 = f.s * AOL[ao[k]] * (cv2 === 1 ? swDark : 1); l1 = sky; l2 = nL ? blockLight(vx + fd[0] * 0.5, vy + fd[1] * 0.5, vz + fd[2] * 0.5, lts) : 0; }
         vl[k * 3] = l0; vl[k * 3 + 1] = l1; vl[k * 3 + 2] = l2;
       }

@@ -2,7 +2,7 @@
 // Paintings: procedurally painted pixel-art canvases hung on walls.
 // - 'painting' item (8 sticks around wool), right-click the side of a solid block to hang the largest artwork that fits.
 // - Left-click pops a painting off (drops the item in survival); paintings also pop when their wall or front space changes.
-// - Saved in world.paintings. LAN: paintings are local to each player (not synced).
+// - Saved in world.paintings.
 const DECOR = (() => {
   // ================= ART TOOLKIT =================
   const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map(v => (v + 0.5) / 16);
@@ -472,7 +472,7 @@ const DECOR = (() => {
     }
     return _attack.apply(this, arguments);
   };
-  // hook setBlock itself (not onBlockChange): explosions, falling columns and LAN bulk edits use quiet setBlock
+  // hook setBlock itself (not onBlockChange): explosions, falling columns and bulk edits use quiet setBlock
   const _sb = setBlock;
   setBlock = function (x, y, z, id) {
     const r = _sb.apply(this, arguments);
@@ -503,7 +503,7 @@ const DECOR = (() => {
 // (lives here so no new <script> tag is needed; decor.js loads after dimension.js, and new items must be appended after 'painting')
 // - fire block (data.js 'fire'): tick-scheduled cells in FQ, Minecraft-style spread to flammable blocks (data.js d.flam =
 //   [encouragement, flammability]), burns them away, burns out without fuel, rain / water put it out. /gamerule doFireTick.
-//   LAN: only the world authority simulates (same rule as flowing water); its block edits sync like any other.
+//   Every client simulates fire locally; a block edit syncs like any other.
 // - flint (10% from gravel) + iron ingot -> flint and steel: lights fire on the clicked face, relights unlit campfires.
 // - campfire: smoke + crackle, hurts when stood in; water bucket / shovel puts it out (campfire_out).
 // - entities standing in fire catch fire for a few seconds (damage over time, water / rain put it out).
@@ -663,10 +663,6 @@ const FIRE = (() => {
       footstep(stepGround(pos.x, pos.y, pos.z), pos.x, pos.y, pos.z, 0.55 * Math.min(1.4, size), 1.25 / Math.sqrt(size));
     };
     for (const m of mobs) if (!m.def.fly) one(m, m.pos, m.onGround !== false, Math.max(0.6, m.def.h * 0.6 * (m.scl || 1)));
-    if (typeof NET !== 'undefined' && NET.connected && NET.remote) for (const r of NET.remote.values()) if (r.has && r.g && r.g.visible) {
-      const below = getBlock(Math.floor(r.pos.x), Math.floor(r.pos.y - 0.2), Math.floor(r.pos.z));
-      one(r, r.pos, !!below && !B[below].liquid, r.sneak ? 0.8 : 1);
-    }
   }
 
   // ---- campfire / fire ambience: 3D flames, sparks, smoke, procedural fire sound ----
@@ -787,7 +783,8 @@ void main(){
       FS.roar = AC.createGain(); FS.roar.gain.value = 0; FS.hiss = AC.createGain(); FS.hiss.gain.value = 0;
       FS.pan = AC.createStereoPanner ? AC.createStereoPanner() : AC.createGain();
       FS.lp = lp; src.connect(lp).connect(FS.roar).connect(FS.pan); src.connect(hp).connect(FS.hiss).connect(FS.pan);
-      FS.pan.connect(AC.destination); src.start();
+      FS.out = (typeof BCAUDIO !== 'undefined' && BCAUDIO.input) ? BCAUDIO.input() : AC.destination;
+      FS.pan.connect(FS.out); src.start();
       FS.cr = [];                                                           // pre-made crackle bursts (varied length / grain)
       for (let k = 0; k < 10; k++) {
         const n = Math.floor(sr * (0.004 + Math.random() * 0.03)), b = AC.createBuffer(1, n, sr), c = b.getChannelData(0), sharp = 2 + Math.random() * 6;
@@ -808,13 +805,13 @@ void main(){
     g.gain.value = vol * (pop ? 1.6 : 1);
     let out = g;
     if (AC.createStereoPanner) { const p = AC.createStereoPanner(); p.pan.value = Math.max(-1, Math.min(1, pan + (Math.random() - 0.5) * 0.3)); g.connect(p); out = p; }
-    s.connect(f).connect(g); out.connect(AC.destination);
+    s.connect(f).connect(g); out.connect(FS.out || AC.destination);
     FS.voices++; s.onended = () => { FS.voices--; try { out.disconnect(); } catch (e) {} };
     s.start(t);
     if (Math.random() < 0.08 && FS.voices < 8) {                            // occasional sap hiss
       const h = AC.createBufferSource(), hf = AC.createBiquadFilter(), hg = AC.createGain(); h.buffer = FS.cr[0]; h.loop = true;
       hf.type = 'highpass'; hf.frequency.value = 5000; hg.gain.setValueAtTime(0, t); hg.gain.linearRampToValueAtTime(vol * 0.5, t + 0.08); hg.gain.linearRampToValueAtTime(0, t + 0.5 + Math.random() * 0.6);
-      h.connect(hf).connect(hg).connect(AC.destination); FS.voices++; h.onended = () => FS.voices--; h.start(t); h.stop(t + 1.2);
+      h.connect(hf).connect(hg).connect(FS.out || AC.destination); FS.voices++; h.onended = () => FS.voices--; h.start(t); h.stop(t + 1.2);
     }
   }
   const camR = new THREE.Vector3();

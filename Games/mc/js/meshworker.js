@@ -1,17 +1,14 @@
 'use strict';
-// Off-thread chunk meshing (Options > Graphics > Optimizations). Loads the game's block tables (game/data.js) and the shared
-// meshing core (engine/meshcore.js), then turns gathered chunk volumes into vertex arrays. Any failure is reported so the
-// page falls back to meshing on the main thread. Paths are relative to this file; the page's cache-bust query is reused.
+// Off-thread chunk meshing (Options > Graphics > Optimizations). Loads the block tables (data.js) and the shared meshing
+// core (meshcore.js), then turns gathered chunk volumes into vertex arrays. Any failure is reported so the page falls back
+// to meshing on the main thread.
 self.onmessage = e => {
   const m = e.data;
   try {
     if (m.type === 'init') {
       self.TILE = m.TILE; self.ATLAS_N = m.ATLAS_N; self.CS = m.CS; self.CH = m.CH;
       self.tileUV = t => [(t % self.ATLAS_N) / self.ATLAS_N, 1 - (Math.floor(t / self.ATLAS_N) + 1) / self.ATLAS_N];
-      importScripts('../game/data.js' + self.location.search);
-      // the worker's host interface: the subset of game data meshCore reads (the page's is game/host.js)
-      self.HOST = { B, COVER, WATER_COL, WATER_LVL, WATER_PAL, shapeBoxes, CS: m.CS, CH: m.CH };
-      importScripts('meshcore.js' + self.location.search);
+      importScripts('data.js' + self.location.search, 'meshcore.js' + self.location.search);
       if (B.length !== m.nB) throw new Error('block table mismatch ' + B.length + ' vs ' + m.nB);
       self.postMessage({ type: 'ready' });
       return;

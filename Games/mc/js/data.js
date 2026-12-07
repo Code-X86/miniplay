@@ -40,12 +40,12 @@ blk('cactus', 'Cactus', ['cactus_top', 'cactus_side', 'cactus_top'], { h: 0.4, t
 blk('ice', 'Ice', ['ice', 'ice', 'ice'], { h: 0.5, tool: 'pickaxe', transp: 1, drop: null });
 blk('spruce_log', 'Spruce Log', ['spruce_top', 'spruce_log', 'spruce_top'], { h: 2, tool: 'axe', fuel: 15 });
 blk('spruce_leaves', 'Spruce Leaves', ['spruce_leaves', 'spruce_leaves', 'spruce_leaves'], { h: 0.2, transp: 1, leaves: 1, drop: null });
-blk('tall_grass', 'Tall Grass', ['tall_grass', 'tall_grass', 'tall_grass'], { h: 0, shape: 'cross', transp: 1, drop: null, replace: 1 });
+blk('tall_grass', 'Tall Grass', ['tall_grass', 'tall_grass', 'tall_grass'], { h: 0, shape: 'cross', transp: 1, drop: () => Math.random() < 0.3 ? ['seeds', 1] : null, replace: 1 });
 blk('flower_red', 'Poppy', ['flower_red', 'flower_red', 'flower_red'], { h: 0, shape: 'cross', transp: 1 });
 blk('flower_yellow', 'Dandelion', ['flower_yellow', 'flower_yellow', 'flower_yellow'], { h: 0, shape: 'cross', transp: 1 });
 blk('torch', 'Torch', ['torch', 'torch', 'torch'], { h: 0, shape: 'torch', transp: 1, light: 14 });
 blk('furnace', 'Furnace', ['furnace_top', 'furnace_side', 'furnace_top'], { h: 3.5, tool: 'pickaxe', tier: 1, front: 'furnace_front', use: 'furnace' });
-blk('chest', 'Chest', ['chest_top', 'chest_side', 'chest_top'], { h: 2.5, tool: 'axe', front: 'chest_front', use: 'chest', fuel: 15 });
+blk('chest', 'Chest', ['chest_top', 'chest_side', 'chest_top'], { h: 2.5, tool: 'axe', front: 'chest_front', frontDir: 3, chestDir: 3, use: 'chest', fuel: 15 });
 blk('furnace_lit', 'Lit Furnace', ['furnace_top', 'furnace_side', 'furnace_top'], { h: 3.5, tool: 'pickaxe', tier: 1, front: 'furnace_front_lit', use: 'furnace', light: 13, drop: 'furnace', hidden: 1 });
 blk('pumpkin', 'Pumpkin', ['pumpkin_top', 'pumpkin_side', 'pumpkin_top'], { h: 1, tool: 'axe' });
 blk('birch_log', 'Birch Log', ['birch_top', 'birch_log', 'birch_top'], { h: 2, tool: 'axe', fuel: 15 });
@@ -57,7 +57,7 @@ blk('allium', 'Allium', ['allium', 'allium', 'allium'], { h: 0, shape: 'cross', 
 blk('tulip_pink', 'Pink Tulip', ['tulip_pink', 'tulip_pink', 'tulip_pink'], { h: 0, shape: 'cross', transp: 1 });
 blk('tulip_orange', 'Orange Tulip', ['tulip_orange', 'tulip_orange', 'tulip_orange'], { h: 0, shape: 'cross', transp: 1 });
 blk('cornflower', 'Cornflower', ['cornflower', 'cornflower', 'cornflower'], { h: 0, shape: 'cross', transp: 1 });
-blk('fern', 'Fern', ['fern', 'fern', 'fern'], { h: 0, shape: 'cross', transp: 1, drop: null, replace: 1 });
+blk('fern', 'Fern', ['fern', 'fern', 'fern'], { h: 0, shape: 'cross', transp: 1, drop: () => Math.random() < 0.2 ? ['seeds', 1] : null, replace: 1 });
 blk('sugar_cane', 'Sugar Cane', ['sugar_cane', 'sugar_cane', 'sugar_cane'], { h: 0, shape: 'cross', transp: 1 });
 blk('moss_block', 'Moss Block', ['moss_block', 'moss_block', 'moss_block'], { h: 0.3, tool: 'shovel' });
 blk('mossy_cobble', 'Mossy Cobblestone', ['mossy_cobble', 'mossy_cobble', 'mossy_cobble'], { h: 2, tool: 'pickaxe', tier: 1 });
@@ -244,7 +244,7 @@ for (let l = 1; l <= 8; l++) blk('water_flow_' + l, 'Flowing Water', ['water', '
 // an unlit campfire is the same model without flames (relit with flint and steel, put out with water / a shovel)
 blk('fire', 'Fire', ['fire', 'fire', 'fire'], { h: 0, shape: 'cross', transp: 1, light: 15, notint: 1, flame: 1, anySoil: 1, fire: 1, replace: 1, drop: null });
 blk('campfire_out', 'Unlit Campfire', ['campfire_out', 'campfire_out', 'campfire_out'], { h: 2, shape: 'cross', transp: 1, tool: 'axe', notint: 1, anySoil: 1, campfire: 2, drop: () => ['coal', 2] });
-// ---- water colours (appended so ids stay put). No per-block metadata exists (saves, LAN edits and the mesh worker all
+// ---- water colours (appended so ids stay put). No per-block metadata exists (saves, block edits and the mesh worker all
 // carry plain block ids), so each water colour is its own id set: colour c > 0 gets a source + 8 flow levels.
 // Colour 0 = the original clean water ids. [key, name, rgb 0..1, murk 0..1 (absorption / scattering), mix weight]
 const WATER_PAL = [['clean', 'Water', [0.20, 0.42, 0.80], 0, 1], ['muddy', 'Muddy Water', [0.45, 0.32, 0.17], 0.9, 1.6],
@@ -287,6 +287,41 @@ function waterNearest(r, g, b, m, allow = 31) {
     if (d < bd) { bd = d; best = c; }
   }
   return best;
+}
+// ---- round 9: farming and beds (append only: saved ids must not move) ----
+for (let wet = 0; wet < 2; wet++)
+  blk(wet ? 'farmland_wet' : 'farmland', wet ? 'Moist Farmland' : 'Farmland',
+    [wet ? 'farmland_wet_top' : 'farmland_top', wet ? 'farmland_wet_side' : 'farmland_side', 'dirt'],
+    { h: 0.6, tool: 'shovel', drop: 'dirt', farmland: 1 });
+const CROP_DEFS = [
+  ['wheat', 'Wheat', [['wheat', 1], ['seeds', () => Math.random() < 0.6 ? 2 : 1]]],
+  ['carrot', 'Carrots', [['carrot', () => 1 + (Math.random() * 2 | 0)]]],
+  ['potato', 'Potatoes', [['potato', () => 1 + (Math.random() * 2 | 0)]]],
+];
+for (const [k, name, ripe] of CROP_DEFS) for (let st = 0; st < 4; st++) {
+  const tex = k + '_' + st;
+  blk(k + '_stage_' + st, st === 3 ? 'Ripe ' + name : name, [tex, tex, tex], {
+    h: 0, shape: 'cross', transp: 1, notint: 1, hidden: st ? 1 : 0, crop: k, stage: st,
+    soil: ['farmland', 'farmland_wet'],
+    drop: st === 3 ? () => ripe.map(([key, n]) => [key, typeof n === 'function' ? n() : n])
+      : () => [[k === 'wheat' ? 'seeds' : k, 1]],
+  });
+}
+for (let f = 0; f < 4; f++) for (let head = 0; head < 2; head++) {
+  const key = 'bed_' + (head ? 'head' : 'foot') + '_' + f;
+  blk(key, 'Red Bed', [head ? 'bed_top_head' : 'bed_top', 'bed_side', 'planks'], {
+    h: 0.2, shape: 'box', boxes: [bx16(0, 0, 0, 16, 9, 16)], cboxes: [bx16(0, 0, 0, 16, 9, 16)],
+    bed: { f, head }, hidden: 1, drop: 'bed', icon: 'bed', stack: 1,
+  });
+}
+// chests face a fixed direction (0 -x, 1 +x, 2 -z, 3 +z); the lid hinges on the opposite side
+const CHEST_OF = [];
+for (let f = 0; f < 4; f++) {
+  const key = 'chest_' + ['w', 'e', 'n', 's'][f];
+  blk(key, 'Chest', ['chest_top', 'chest_side', 'chest_top'], {
+    h: 2.5, tool: 'axe', front: 'chest_front', frontDir: f, chestDir: f, use: 'chest', fuel: 15, hidden: 1, drop: 'chest',
+  });
+  CHEST_OF[f] = BL[key];
 }
 if (B.length > 4096) throw new Error('block ids must stay < 4096');
 for (const d of B) if (d) {
@@ -395,6 +430,35 @@ for (let c = 1; c < WATER_PAL.length; c++) { const k = WATER_PAL[c][0], dye = c 
 WBUCKET[0] = ITN.water_bucket; IT[ITN.water_bucket].wcol = 0;
 const isWaterBucket = id => IT[id] !== undefined && IT[id].wcol !== undefined;
 for (let c = 5; c < WATER_PAL.length; c++) { const k = WATER_PAL[c][0]; item('dye_' + k, (k[0].toUpperCase() + k.slice(1).replace('_', ' ')) + ' Dye', { dye: c, tex: 'dye_' + k }); }
+// ---- round 9: farming, beds, armour (appended so every existing item id stays put) ----
+for (const m in TIERS) item(m + '_hoe', TNAME[m] + ' Hoe', { stack: 1, dur: TIERS[m][2], tool: { type: 'hoe', tier: TIERS[m][0], speed: TIERS[m][1] }, hoe: 1, dmg: 1, fuel: m === 'wood' ? 10 : 0 });
+item('seeds', 'Wheat Seeds');
+item('wheat', 'Wheat');
+item('carrot', 'Carrot', { food: 3 });
+item('potato', 'Potato', { food: 1 });
+item('baked_potato', 'Baked Potato', { food: 5 });
+item('bread', 'Bread', { food: 5 });
+item('bone_meal', 'Bone Meal');
+item('bed', 'Red Bed', { stack: 1 });
+const ARMOR_DEFS = {
+  leather: { n: 'Leather', mat: 'leather', dur: [55, 80, 75, 65], pts: [1, 3, 2, 1] },
+  iron: { n: 'Iron', mat: 'iron_ingot', dur: [165, 240, 225, 195], pts: [2, 6, 5, 2] },
+  gold: { n: 'Golden', mat: 'gold_ingot', dur: [77, 112, 105, 91], pts: [2, 5, 3, 1] },
+  diamond: { n: 'Diamond', mat: 'diamond', dur: [363, 528, 495, 429], pts: [3, 8, 6, 3] },
+};
+const ARMOR_PIECES = ['helmet', 'chestplate', 'leggings', 'boots'];
+for (const m in ARMOR_DEFS) {
+  const A = ARMOR_DEFS[m];
+  ARMOR_PIECES.forEach((p, i) => item(m + '_' + p, A.n + ' ' + p[0].toUpperCase() + p.slice(1), { stack: 1, dur: A.dur[i], armor: { slot: i, points: A.pts[i] } }));
+}
+// ---- round 10: ranged weapons, fishing and shears ----
+item('bow', 'Bow', { stack: 1, dur: 384 });
+item('shears', 'Shears', { stack: 1, dur: 238, shears: 1 });
+item('fishing_rod', 'Fishing Rod', { stack: 1, dur: 64 });
+item('cod', 'Raw Cod', { food: 2 });
+item('cooked_cod', 'Cooked Cod', { food: 5 });
+item('salmon', 'Raw Salmon', { food: 2 });
+item('cooked_salmon', 'Cooked Salmon', { food: 6 });
 function itemDef(id) { return isBlockId(id) ? B[id] : IT[id]; }
 function itemId(key) { return BL[key] ?? ITN[key]; }
 function maxStack(id) { return itemDef(id).stack ?? 64; }
@@ -432,7 +496,7 @@ shapeless(['cobble', 'moss_block'], 'mossy_cobble');
 // ---- round 5 recipes: dyes come from flowers & friends ----
 const WOOLS = Object.keys(DYE_NAMES).map(c => BL[c === 'white' ? 'wool' : 'wool_' + c]);
 const woolOf = c => c === 'white' ? 'wool' : 'wool_' + c;
-const DYE_SRC = { white: ['bone'], orange: ['tulip_orange'], magenta: ['allium'], light_blue: ['blue_orchid'], yellow: ['flower_yellow'],
+const DYE_SRC = { white: ['bone_meal'], orange: ['tulip_orange'], magenta: ['allium'], light_blue: ['blue_orchid'], yellow: ['flower_yellow'],
   lime: ['moss_block'], pink: ['tulip_pink'], gray: ['coal', 'bone'], light_gray: ['gravel', 'bone'], cyan: ['cornflower', 'cactus'],
   purple: ['cornflower', 'flower_red'], blue: ['cornflower'], brown: ['dirt'], green: ['cactus'], red: ['flower_red'], black: ['coal'] };
 for (const c in DYE_SRC) {
@@ -510,6 +574,18 @@ shapeless(['quartz', 'glowstone'], 'end_rod', 4);
 shapeless(['crimson_stem'], 'dark_oak_planks', 4);
 shapeless(['warped_stem'], 'dark_oak_planks', 4);
 shapeless(['obsidian', 'amethyst_block'], 'crying_obsidian');
+// ---- round 9: farming, beds, armour ----
+for (const m in TOOLMAT) shaped(['XX', '.S', '.S'], { X: TOOLMAT[m], S: 'stick' }, m + '_hoe');
+shaped(['WWW', 'PPP'], { W: WOOLS, P: PLANKS }, 'bed');
+shapeless(['wheat', 'wheat', 'wheat'], 'bread');
+shapeless(['bone'], 'bone_meal', 3);
+const ARMOR_PATTERNS = { helmet: ['XXX', 'X.X'], chestplate: ['X.X', 'XXX', 'XXX'], leggings: ['XXX', 'X.X', 'X.X'], boots: ['X.X', 'X.X'] };
+for (const m in ARMOR_DEFS) for (const p in ARMOR_PATTERNS)
+  shaped(ARMOR_PATTERNS[p], { X: ARMOR_DEFS[m].mat }, m + '_' + p);
+// ---- round 10: bows, shears, fishing ----
+shaped(['..S', '.ST', 'S.T'], { S: 'string', T: 'stick' }, 'bow');
+shaped(['.I', 'I.'], { I: 'iron_ingot' }, 'shears');
+shaped(['..T', '.TS', 'T.S'], { T: 'stick', S: 'string' }, 'fishing_rod');
 const SMELT = {};
 [['sand', 'glass'], ['cobble', 'stone'], ['iron_ore', 'iron_ingot'], ['gold_ore', 'gold_ingot'], ['porkchop', 'cooked_porkchop'],
  ['beef', 'steak'], ['log', 'coal'], ['spruce_log', 'coal'], ['birch_log', 'coal'], ['cherry_log', 'coal'], ['clay', 'terracotta'], ['cactus', 'coal'], ['stone', 'smooth_stone'], ['dark_oak_log', 'coal'],
@@ -517,6 +593,9 @@ const SMELT = {};
  ['sandstone', 'smooth_sandstone'], ['red_sandstone', 'smooth_sandstone'], ['red_sand', 'glass'], ['netherrack', 'nether_bricks'], ['blackstone', 'basalt'],
  ['copper_block', 'exposed_copper'], ['nether_quartz_ore', 'quartz'], ['nether_gold_ore', 'gold_ingot'], ['soul_sand', 'glass'], ['ancient_debris', 'diamond'],
  ...Object.entries(GLAZED).map(([g, t]) => ['terracotta_' + t, 'glazed_' + g])].forEach(([a, b]) => SMELT[itemId(a)] = itemId(b));
+SMELT[itemId('potato')] = itemId('baked_potato');
+SMELT[itemId('cod')] = itemId('cooked_cod');
+SMELT[itemId('salmon')] = itemId('cooked_salmon');
 
 function matchRecipe(grid, w) {
   let minx = w, miny = w, maxx = -1, maxy = -1; const ids = [];
