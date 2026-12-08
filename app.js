@@ -18,7 +18,7 @@
   // Games made by MiniPlay, by catalog id.
   var MINIPLAY_MADE = new Set([
     'blockcraft', 'breakout', 'mem-chimp', 'color-recall', 'counterfeit-tycoon', 'counterfeit-tycoon-2', 'cursed-clash',
-    'grid-recall', 'mem-numbers', 'mem-pairs', 'plinko', 'pong', 'mem-sequence', 'shardwalk', 'snake', 'space-invaders',
+    'grid-recall', 'mem-numbers', 'mem-pairs', 'plinko', 'pong', 'roulette-clicker', 'mem-sequence', 'shardwalk', 'snake', 'space-invaders',
     'space-waves', 'tic-tac-toe', 'tower-defense',
   ]);
 
@@ -29,7 +29,7 @@
     'graveyard-shift', 'grid-recall', 'hearts', 'hexgl', 'hextris', 'hole-io', 'librecorsa', 'mahjong-solitaire',
     'mem-chimp', 'mem-numbers', 'mem-pairs', 'mem-sequence', 'mem-words', 'minesweeper', 'missile-command', 'mp3-player',
     'nonogram', 'pacman', 'pacman-3d', 'paint', 'paper-io', 'particle-clicker', 'periodic-speller', 'plants-vs-zombies',
-    'plinko', 'poker', 'pong', 'pyramid-solitaire', 'sgt-puzzles', 'skifree', 'solitaire', 'spades', 'stolen-sword', 'sudoku',
+    'plinko', 'poker', 'pong', 'pyramid-solitaire', 'roulette-clicker', 'sgt-puzzles', 'skifree', 'solitaire', 'spades', 'stolen-sword', 'sudoku',
     'tic-tac-toe', 'tower-defense', 'typing-test', 'wordle',
   ]);
 

@@ -1028,6 +1028,22 @@ window.MINIPLAY_GAMES = [
     "cacheBust": null
   },
   {
+    "id": "roulette-clicker",
+    "title": "Roulette Clicker",
+    "detail": "Spin for cash and buy upgrades",
+    "categories": [
+      "idle",
+      "arcade"
+    ],
+    "type": "game",
+    "dir": "roulette-clicker",
+    "entry": "index.html",
+    "accent": "#e8c56a",
+    "preview": "Games/roulette-clicker/preview.png",
+    "heavy": false,
+    "cacheBust": null
+  },
+  {
     "id": "run",
     "title": "Run",
     "detail": "Space tunnel runner",

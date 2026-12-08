@@ -1,0 +1,826 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Roulette Clicker</title>
+<link rel="icon" href="data:,">
+<style>
+:root{
+  color-scheme:dark;
+  --felt:#0f2a1f;
+  --panel:#0b2118;
+  --line:rgba(232,197,106,.22);
+  --gold:#e8c56a;
+  --ivory:#f6f1e4;
+  --muted:#93ab9e;
+  --red:#d2343f;
+  --black:#15171a;
+  --green:#1f9d62;
+}
+*{margin:0;padding:0;box-sizing:border-box;}
+html,body{height:100%;}
+body{
+  background:radial-gradient(120% 90% at 35% 20%, #17402f 0%, var(--felt) 55%, #081811 100%);
+  color:var(--ivory);
+  font-family:"Segoe UI",system-ui,-apple-system,sans-serif;
+  overflow:hidden;
+  user-select:none;-webkit-user-select:none;
+}
+button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation;}
+button:focus-visible{outline:2px solid var(--gold);outline-offset:3px;}
+#app{display:grid;grid-template-columns:1fr 320px;grid-template-rows:auto 1fr;height:100%;}
+header{
+  grid-column:1/-1;display:flex;align-items:center;gap:20px;flex-wrap:wrap;
+  padding:10px 18px;border-bottom:1px solid var(--line);
+}
+h1{font-size:16px;letter-spacing:.18em;text-transform:uppercase;color:var(--gold);margin-right:auto;}
+.stat span{display:block;font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);}
+.stat b{font-size:22px;font-variant-numeric:tabular-nums;}
+.stat.small b{font-size:15px;}
+.tool{background:none;border:1px solid var(--line);border-radius:8px;padding:6px 12px;font-size:12px;}
+.tool:hover{border-color:var(--gold);}
+
+#stage{
+  min-width:0;min-height:0;overflow-y:auto;
+  display:flex;flex-direction:column;align-items:center;gap:12px;
+  padding:18px;
+}
+#stage>*{flex:0 0 auto;}
+#stage::before,#stage::after{content:"";flex:1 0 0;}
+#main-wheel{
+  position:relative;width:min(100%, 420px, max(180px, calc(100vh - 345px)));aspect-ratio:1;container-type:inline-size;
+  background:none;border:0;border-radius:50%;padding:0;
+}
+.wheel canvas{display:block;width:100%;height:100%;border-radius:50%;box-shadow:0 18px 50px rgba(0,0,0,.55);}
+.wheel{position:relative;}
+.wheel::after{
+  content:"";position:absolute;left:50%;top:-3%;width:9%;height:11%;transform:translateX(-50%);
+  background:var(--gold);clip-path:polygon(0 0,100% 0,50% 100%);
+  filter:drop-shadow(0 2px 3px rgba(0,0,0,.6));
+}
+#stage.many #main-wheel{width:min(100%, 420px, max(180px, calc(100vh - 435px)));}
+#hub{
+  position:absolute;inset:31%;border-radius:50%;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  background:radial-gradient(circle at 40% 32%,#2d5a45,#0c2219 75%);
+  border:3px solid var(--gold);pointer-events:none;
+}
+#hub b{font-size:11cqw;line-height:1;font-variant-numeric:tabular-nums;}
+#hub span{font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--muted);margin-top:4px;}
+#hub.red{background:var(--red);} #hub.black{background:var(--black);} #hub.green{background:var(--green);}
+#hub.red span,#hub.green span{color:var(--ivory);}
+#extras{display:flex;gap:12px;flex-wrap:wrap;justify-content:center;min-height:0;}
+#extras .wheel{width:clamp(54px,10vh,78px);aspect-ratio:1;}
+#win{height:26px;font-size:20px;font-weight:700;color:var(--gold);font-variant-numeric:tabular-nums;}
+#win.pop{animation:pop .45s ease-out;}
+@keyframes pop{0%{transform:translateY(10px) scale(.7);opacity:0;}100%{transform:none;opacity:1;}}
+.controls{display:flex;gap:10px;align-items:center;flex-wrap:wrap;justify-content:center;}
+#spin{
+  background:linear-gradient(180deg,#f6dc8f,#c99a2e);color:#201703;border:0;border-radius:999px;
+  padding:13px 54px;font-size:18px;font-weight:800;letter-spacing:.14em;
+}
+#spin:active{transform:translateY(1px);}
+#spin:disabled{filter:grayscale(.6) brightness(.8);cursor:default;}
+#auto{background:none;border:1px solid var(--line);border-radius:999px;padding:12px 20px;font-weight:600;}
+#auto[aria-pressed="true"]{background:var(--green);border-color:var(--green);}
+.key{font-size:12px;color:var(--muted);text-align:center;}
+.key i{display:inline-block;width:9px;height:9px;border-radius:50%;margin:0 5px 0 12px;border:1px solid rgba(255,255,255,.35);}
+#history{display:flex;gap:5px;height:24px;}
+#history span{
+  width:24px;height:24px;border-radius:50%;font-size:11px;font-weight:700;
+  display:grid;place-items:center;border:1px solid rgba(255,255,255,.2);
+}
+#history .red{background:var(--red);} #history .black{background:var(--black);} #history .green{background:var(--green);}
+
+aside{min-height:0;overflow-y:auto;border-left:1px solid var(--line);background:rgba(5,18,12,.55);padding:14px;}
+h2{font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:var(--muted);margin-bottom:10px;}
+.item{
+  display:grid;grid-template-columns:1fr auto;gap:2px 10px;width:100%;text-align:left;
+  background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-bottom:8px;
+}
+.item:not(:disabled):hover{border-color:var(--gold);}
+.item:disabled{opacity:.5;cursor:default;}
+.item strong{font-size:14px;}
+.item em{font-style:normal;font-weight:700;color:var(--gold);text-align:right;font-variant-numeric:tabular-nums;}
+.item small{font-size:12px;color:var(--muted);}
+.item u{text-decoration:none;font-size:11px;color:var(--muted);text-align:right;}
+.totals{font-size:12px;color:var(--muted);margin-top:12px;line-height:1.7;}
+
+#orbit{position:absolute;inset:0;pointer-events:none;}
+#ball{
+  position:absolute;left:47.7%;top:11.5%;width:4.6%;height:4.6%;border-radius:50%;
+  background:radial-gradient(circle at 35% 30%,#fff,#b9c2c8 70%,#7d878e);
+  box-shadow:0 2px 4px rgba(0,0,0,.65);
+}
+#ball.gold{background:radial-gradient(circle at 35% 30%,#fff6c4,#ffcf3a 60%,#b07a00);box-shadow:0 0 14px 5px rgba(255,207,58,.85);}
+#orbit[hidden]{display:none;}
+#status{height:18px;font-size:13px;font-weight:700;color:var(--gold);letter-spacing:.06em;}
+.coin{
+  position:fixed;width:14px;height:14px;margin:-7px;border-radius:50%;pointer-events:none;z-index:5;
+  background:radial-gradient(circle at 35% 30%,#fff0b0,#e0aa2c);border:1px solid #8a6410;
+  animation:fly .8s ease-out forwards;
+}
+@keyframes fly{to{transform:translate(var(--x),var(--y)) rotate(220deg);opacity:0;}}
+#chip{
+  position:fixed;width:64px;height:64px;border-radius:50%;z-index:6;
+  border:7px dashed #fff3c9;background:#d99b16;color:#241900;font-weight:800;font-size:20px;
+  box-shadow:0 0 24px rgba(255,207,58,.8);animation:wobble 1s ease-in-out infinite;
+}
+@keyframes wobble{50%{transform:scale(1.12) rotate(12deg);}}
+#toast{
+  position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:7;max-width:92vw;
+  background:#14382a;border:1px solid var(--gold);border-radius:10px;padding:10px 18px;
+  font-size:14px;text-align:center;box-shadow:0 8px 24px rgba(0,0,0,.5);pointer-events:none;
+}
+#toast[hidden],#chip[hidden],#move[hidden]{display:none;}
+.tabs{display:flex;gap:6px;margin-bottom:10px;}
+.tabs button{
+  flex:1;background:none;border:1px solid var(--line);border-radius:8px;padding:7px;
+  font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);
+}
+.tabs button[aria-selected="true"]{background:var(--panel);border-color:var(--gold);color:var(--gold);}
+#move{
+  width:100%;margin-top:4px;background:linear-gradient(180deg,#3a2c63,#251b45);
+  border:1px solid #8f78d8;border-radius:10px;padding:11px 12px;text-align:left;
+}
+#move strong{display:block;font-size:14px;} #move small{font-size:12px;color:#c4b8ec;}
+#move:disabled{opacity:.55;cursor:default;}
+.award{border:1px solid var(--line);border-radius:10px;padding:8px 12px;margin-bottom:6px;opacity:.45;}
+.award strong{display:block;font-size:13px;} .award small{font-size:12px;color:var(--muted);}
+.award.done{opacity:1;border-color:var(--gold);background:var(--panel);}
+@media (prefers-reduced-motion:reduce){.coin{display:none;}#chip{animation:none;}}
+@media (max-width:720px){
+  body{overflow:auto;}
+  html,body{height:auto;min-height:100%;}
+  #app{display:block;height:auto;}
+  header{gap:12px;padding:8px 12px;}
+  h1{font-size:13px;width:100%;}
+  .stat{margin-right:auto;}
+  #stage{overflow:visible;padding:16px 12px;}
+  #main-wheel,#stage.many #main-wheel{width:min(84vw,360px);}
+  aside{overflow:visible;border-left:0;border-top:1px solid var(--line);}
+}
+@media (prefers-reduced-motion:reduce){#win.pop{animation:none;}}
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <h1>Roulette Clicker</h1>
+    <div class="stat"><span>Bank</span><b id="bank">$0</b></div>
+    <div class="stat small"><span>Average per spin</span><b id="average">$0</b></div>
+    <button type="button" class="tool" id="sound" aria-pressed="true">Sound on</button>
+    <button type="button" class="tool" id="reset">Reset</button>
+  </header>
+
+  <section id="stage">
+    <button type="button" class="wheel" id="main-wheel" aria-label="Spin the wheel">
+      <canvas width="640" height="640"></canvas>
+      <span id="orbit" hidden><span id="ball"></span></span>
+      <span id="hub"><b id="number">SPIN</b><span id="color">click</span></span>
+    </button>
+    <div id="extras"></div>
+    <div id="win" role="status"></div>
+    <div id="status"></div>
+    <div class="controls">
+      <button type="button" id="spin">SPIN</button>
+      <button type="button" id="auto" aria-pressed="false" hidden>Auto spin</button>
+    </div>
+    <div id="history" aria-label="Recent results"></div>
+    <div class="key" id="key"></div>
+  </section>
+
+  <aside>
+    <div class="tabs" role="tablist">
+      <button type="button" role="tab" id="tab-shop" aria-selected="true">Upgrades</button>
+      <button type="button" role="tab" id="tab-awards" aria-selected="false">Awards</button>
+    </div>
+    <div id="panel-shop">
+      <div id="shop"></div>
+      <button type="button" id="move"><strong></strong><small></small></button>
+      <div class="totals" id="totals"></div>
+    </div>
+    <div id="panel-awards" hidden></div>
+  </aside>
+</div>
+<button type="button" id="chip" aria-label="Collect the lucky chip" hidden>x7</button>
+<div id="toast" role="status" hidden></div>
+
+<script>
+(function () {
+  'use strict';
+
+  // Pocket order of a single-zero wheel, clockwise from zero.
+  var ORDER = [0, 32, 15, 19, 4, 21, 2, 25, 17, 34, 6, 27, 13, 36, 11, 30, 8, 23, 10, 5, 24, 16, 33, 1, 20, 14, 31, 9, 22, 18, 29, 7, 28, 12, 35, 3, 26];
+  var REDS = [1, 3, 5, 7, 9, 12, 14, 16, 18, 19, 21, 23, 25, 27, 30, 32, 34, 36];
+  var BLACKS = ORDER.filter(function (n) { return n && REDS.indexOf(n) === -1; });
+  var STEP = 360 / ORDER.length;
+  var PAUSES = [2, 1.3, 0.8, 0.45, 0.2, 0.05];
+  var SAVE_KEY = 'miniplay-roulette-clicker';
+  var MOVE_AT = 25000;
+  var AWARDS = [
+    { id: 'first', name: 'Opening night', info: 'Spin the wheel', done: function () { return state.spins >= 1; } },
+    { id: 'green', name: 'Zero hero', info: 'Land on green', done: function () { return state.green >= 1; } },
+    { id: 'run', name: 'On a roll', info: 'Same colour five spins running', done: function () { return state.streak >= 5; } },
+    { id: 'hundred', name: 'Regular', info: '100 spins', done: function () { return state.spins >= 100; } },
+    { id: 'thousand', name: 'Night owl', info: '1,000 spins', done: function () { return state.spins >= 1000; } },
+    { id: 'rich', name: 'Pocket money', info: 'Win $1,000 in total', done: function () { return state.earned >= 1000; } },
+    { id: 'million', name: 'Millionaire', info: 'Win $1,000,000 in total', done: function () { return state.earned >= 1e6; } },
+    { id: 'floor', name: 'Full floor', info: 'Run six wheels', done: function () { return state.levels.wheels >= 5; } },
+    { id: 'golden', name: 'Golden touch', info: 'Hit a golden spin', done: function () { return state.golden >= 1; } },
+    { id: 'chip', name: 'Quick fingers', info: 'Catch a lucky chip', done: function () { return state.chipsCaught >= 1; } },
+    { id: 'move', name: 'Moving up', info: 'Move to a bigger casino', done: function () { return state.chips >= 1; } },
+  ];
+
+  var UPGRADES = [
+    { id: 'speed', name: 'Oiled bearings', base: 15, growth: 1.7, max: 12,
+      info: function (l) { return 'Spin time ' + spinSeconds(l).toFixed(2) + 's'; } },
+    { id: 'auto', name: 'Auto dealer', base: 50, growth: 2.5, max: PAUSES.length,
+      info: function (l) { return l ? 'Spins by itself, ' + PAUSES[l - 1] + 's between spins' : 'Spins the wheel for you'; } },
+    { id: 'stakes', name: 'Higher stakes', base: 100, growth: 2.4, max: 20,
+      info: function (l) { return 'Every win pays x' + (l + 1); } },
+    { id: 'loaded', name: 'Loaded ball', base: 120, growth: 2.2, max: 6,
+      info: function (l) { return 'Black favoured ' + (50 + l * 4) + ' to ' + (50 - l * 4); } },
+    { id: 'zero', name: 'Golden zero', base: 200, growth: 2.2, max: 8,
+      info: function (l) { return 'Green pays $' + (10 + l * 15) + ', hits ' + (greenChance(l) * 100).toFixed(1) + '%'; } },
+    { id: 'wheels', name: 'Extra wheel', base: 300, growth: 4, max: 5,
+      info: function (l) { return (l + 1) + (l ? ' wheels' : ' wheel') + ' on every spin'; } },
+    { id: 'streak', name: 'Hot streak', base: 400, growth: 2.6, max: 5,
+      info: function (l) { return '+' + (l * 10) + '% for each repeat of a colour'; } },
+    { id: 'golden', name: 'Golden ball', base: 750, growth: 2.2, max: 8,
+      info: function (l) { return (l * 2) + '% of spins pay x10'; } },
+    { id: 'night', name: 'Night shift', base: 1000, growth: 3, max: 4,
+      info: function (l) { return 'Auto spin earns ' + (l * 25) + '% while you are away'; } },
+  ];
+
+  function blank() {
+    return { money: 0, earned: 0, spins: 0, red: 0, black: 0, green: 0, autoOn: false, sound: true, history: [],
+             runEarned: 0, chips: 0, chipsCaught: 0, golden: 0, streak: 0, streakColor: '', awards: [], seen: 0,
+             levels: { speed: 0, auto: 0, stakes: 0, loaded: 0, zero: 0, wheels: 0, streak: 0, golden: 0, night: 0 } };
+  }
+
+  function count(value) {
+    return typeof value === 'number' && isFinite(value) && value > 0 ? Math.floor(value) : 0;
+  }
+
+  function load() {
+    var fresh = blank();
+    try {
+      var saved = JSON.parse(localStorage.getItem(SAVE_KEY));
+      if (!saved || typeof saved !== 'object') return fresh;
+      ['money', 'earned', 'spins', 'red', 'black', 'green', 'runEarned', 'chips', 'chipsCaught', 'golden', 'streak', 'seen'].forEach(function (k) { fresh[k] = count(saved[k]); });
+      UPGRADES.forEach(function (u) { fresh.levels[u.id] = Math.min(u.max, count(saved.levels && saved.levels[u.id])); });
+      fresh.autoOn = saved.autoOn === true;
+      fresh.sound = saved.sound !== false;
+      if (['red', 'black', 'green'].indexOf(saved.streakColor) !== -1) fresh.streakColor = saved.streakColor;
+      if (Array.isArray(saved.awards)) {
+        fresh.awards = AWARDS.map(function (a) { return a.id; }).filter(function (id) { return saved.awards.indexOf(id) !== -1; });
+      }
+      if (saved.runEarned === undefined) fresh.runEarned = fresh.earned;
+      if (Array.isArray(saved.history)) {
+        fresh.history = saved.history.filter(function (n) { return ORDER.indexOf(n) !== -1; }).slice(0, 10);
+      }
+    } catch (e) { /* storage blocked or damaged: start over */ }
+    return fresh;
+  }
+
+  var state = load();
+
+  function save() {
+    state.seen = Date.now();
+    try { localStorage.setItem(SAVE_KEY, JSON.stringify(state)); } catch (e) { /* storage blocked */ }
+  }
+
+  function $(id) { return document.getElementById(id); }
+
+  function money(n) {
+    if (n < 1e6) return '$' + Math.floor(n).toLocaleString('en-US');
+    var units = ['M', 'B', 'T', 'Qa', 'Qi'];
+    var i = -1;
+    do { n /= 1000; i += 1; } while (n >= 1e6 && i < units.length - 1);
+    return '$' + (n / 1000).toFixed(2) + units[i];
+  }
+
+  function colorOf(n) { return n === 0 ? 'green' : REDS.indexOf(n) !== -1 ? 'red' : 'black'; }
+  function spinSeconds(level) { return 3 * Math.pow(0.85, level); }
+  function greenChance(level) { return 1 / 37 + level * 0.01; }
+  function cost(u) { return Math.round(u.base * Math.pow(u.growth, state.levels[u.id])); }
+
+  function payout(n, levels) {
+    var color = colorOf(n);
+    var base = color === 'red' ? 1 : color === 'black' ? 2 : 10 + levels.zero * 15;
+    return base * (levels.stakes + 1);
+  }
+
+  // Permanent multiplier from casino chips and awards.
+  function bonus() { return (1 + state.chips * 0.25) * (1 + state.awards.length * 0.02); }
+
+  function chipsOnOffer() { return Math.floor(Math.sqrt(state.runEarned / MOVE_AT)); }
+
+  function average() {
+    var green = greenChance(state.levels.zero);
+    var black = (1 - green) * (0.5 + state.levels.loaded * 0.04);
+    var red = 1 - green - black;
+    var perWheel = red + black * 2 + green * (10 + state.levels.zero * 15);
+    return perWheel * (state.levels.stakes + 1) * (state.levels.wheels + 1) * bonus() * (1 + state.levels.golden * 0.02 * 9);
+  }
+
+  function roll() {
+    if (Math.random() < greenChance(state.levels.zero)) return 0;
+    var pool = Math.random() < 0.5 + state.levels.loaded * 0.04 ? BLACKS : REDS;
+    return pool[Math.floor(Math.random() * pool.length)];
+  }
+
+  // ── sound ────────────────────────────────────────────────────────────
+  var audio = null;
+
+  function wakeAudio() {
+    var Ctx = window.AudioContext || window.webkitAudioContext;
+    if (!Ctx || !state.sound) return;
+    if (!audio) audio = new Ctx();
+    if (audio.state === 'suspended') audio.resume();
+  }
+
+  function tone(freq, delay, length, volume, type) {
+    if (!audio || !state.sound || audio.state !== 'running') return;
+    var at = audio.currentTime + delay;
+    var osc = audio.createOscillator();
+    var gain = audio.createGain();
+    osc.type = type || 'triangle';
+    osc.frequency.value = freq;
+    gain.gain.setValueAtTime(volume, at);
+    gain.gain.exponentialRampToValueAtTime(0.001, at + length);
+    osc.connect(gain);
+    gain.connect(audio.destination);
+    osc.start(at);
+    osc.stop(at + length);
+  }
+
+  // ── wheels ───────────────────────────────────────────────────────────
+  var face = document.createElement('canvas');
+  face.width = face.height = 640;
+
+  function drawFace() {
+    var c = face.getContext('2d');
+    var mid = 320;
+    var rad = Math.PI / 180;
+    c.fillStyle = '#4a2c14';
+    c.beginPath(); c.arc(mid, mid, 320, 0, Math.PI * 2); c.fill();
+    ORDER.forEach(function (n, i) {
+      var from = (i * STEP - STEP / 2 - 90) * rad;
+      var to = from + STEP * rad;
+      c.beginPath();
+      c.moveTo(mid, mid);
+      c.arc(mid, mid, 298, from, to);
+      c.closePath();
+      c.fillStyle = { red: '#d2343f', black: '#15171a', green: '#1f9d62' }[colorOf(n)];
+      c.fill();
+      c.strokeStyle = '#e8c56a';
+      c.lineWidth = 1.5;
+      c.stroke();
+      c.save();
+      c.translate(mid, mid);
+      c.rotate(i * STEP * rad);
+      c.fillStyle = '#f6f1e4';
+      c.font = '700 24px "Segoe UI", sans-serif';
+      c.textAlign = 'center';
+      c.textBaseline = 'middle';
+      c.fillText(String(n), 0, -268);
+      c.restore();
+    });
+    c.beginPath(); c.arc(mid, mid, 232, 0, Math.PI * 2);
+    c.fillStyle = '#5b3819'; c.fill();
+    c.lineWidth = 4; c.strokeStyle = '#e8c56a'; c.stroke();
+  }
+
+  var wheels = [];
+
+  function addWheel(element) {
+    var canvas = element.querySelector('canvas');
+    canvas.getContext('2d').drawImage(face, 0, 0);
+    wheels.push({ canvas: canvas, angle: 0, from: 0, to: 0, number: 0 });
+  }
+
+  function syncWheels() {
+    $('stage').classList.toggle('many', state.levels.wheels > 0);
+    while (wheels.length < state.levels.wheels + 1) {
+      var div = document.createElement('div');
+      div.className = 'wheel';
+      var canvas = document.createElement('canvas');
+      canvas.width = canvas.height = 640;
+      div.appendChild(canvas);
+      $('extras').appendChild(div);
+      addWheel(div);
+    }
+  }
+
+  function turn(wheel, angle) {
+    wheel.angle = angle;
+    wheel.canvas.style.transform = 'rotate(' + angle + 'deg)';
+  }
+
+  // ── spinning ─────────────────────────────────────────────────────────
+  var spinning = null;
+  var autoTimer = 0;
+  var frame = 0;
+
+  function animate() {
+    if (!spinning) return;
+    var t = Math.min(1, (performance.now() - spinning.start) / spinning.length);
+    var eased = 1 - Math.pow(1 - t, 3);
+    spinning.wheels.forEach(function (w) { turn(w, w.from + (w.to - w.from) * eased); });
+    // The ball runs against the wheel on the outer track, then drops in under the pointer.
+    var drop = Math.max(0, (t - 0.65) / 0.35);
+    var bounce = Math.abs(Math.sin(drop * Math.PI * 3)) * (1 - drop) * 4;
+    $('orbit').style.transform = 'rotate(' + (1 - eased) * 360 * (spinning.turns + 1) + 'deg)';
+    $('ball').style.top = (1.6 + 9.9 * drop - bounce * drop) + '%';
+    var pocket = Math.floor(spinning.wheels[0].angle / STEP);
+    if (pocket !== spinning.pocket && performance.now() - spinning.ticked > 55) {
+      spinning.pocket = pocket;
+      spinning.ticked = performance.now();
+      tone(1500, 0, 0.03, 0.025, 'square');
+    }
+    if (t < 1) frame = requestAnimationFrame(animate);
+  }
+
+  function spin() {
+    if (spinning) return;
+    clearTimeout(autoTimer);
+    var seconds = spinSeconds(state.levels.speed);
+    var turns = Math.max(1, Math.round(seconds * 1.6));
+    wheels.forEach(function (w, i) {
+      w.number = roll();
+      var rest = (((-ORDER.indexOf(w.number) * STEP - w.angle) % 360) + 360) % 360;
+      w.from = w.angle;
+      w.to = w.angle + (turns + (i % 2)) * 360 + rest;
+    });
+    spinning = { wheels: wheels.slice(), start: performance.now(), length: seconds * 1000, pocket: null, ticked: 0,
+                 // Upgrades bought while the wheel is turning apply from the next spin.
+                 levels: { stakes: state.levels.stakes, zero: state.levels.zero, streak: state.levels.streak },
+                 golden: Math.random() < state.levels.golden * 0.02, turns: turns,
+                 mult: bonus() * (Date.now() < frenzyUntil ? 7 : 1) };
+    $('orbit').hidden = false;
+    $('ball').classList.toggle('gold', spinning.golden);
+    $('spin').disabled = true;
+    $('hub').className = '';
+    $('number').textContent = '…';
+    $('color').textContent = 'spinning';
+    $('win').textContent = '';
+    cancelAnimationFrame(frame);
+    frame = requestAnimationFrame(animate);
+    // A timer settles the spin so that winnings still arrive in a background tab.
+    spinning.timer = setTimeout(settle, spinning.length);
+  }
+
+  function settle() {
+    var done = spinning;
+    spinning = null;
+    cancelAnimationFrame(frame);
+    var total = 0;
+    done.wheels.forEach(function (w) {
+      turn(w, w.to % 360);
+      total += payout(w.number, done.levels);
+      state[colorOf(w.number)] += 1;
+    });
+    var main = done.wheels[0].number;
+    var color = colorOf(main);
+    state.streak = color === state.streakColor ? state.streak + 1 : 1;
+    state.streakColor = color;
+    var hot = 1 + done.levels.streak * 0.1 * Math.min(state.streak - 1, 10);
+    total = Math.round(total * hot * (done.golden ? 10 : 1) * done.mult);
+    if (done.golden) state.golden += 1;
+    $('orbit').style.transform = 'rotate(0deg)';
+    $('ball').style.top = '11.5%';
+    state.money += total;
+    state.earned += total;
+    state.runEarned += total;
+    state.spins += 1;
+    state.history.unshift(main);
+    state.history.length = Math.min(state.history.length, 10);
+
+    $('hub').className = color;
+    $('number').textContent = main;
+    $('color').textContent = color;
+    $('win').textContent = (done.golden ? 'GOLDEN +' : '+') + money(total);
+    burst(done.golden ? 26 : color === 'green' ? 18 : color === 'black' ? 8 : 4);
+    $('win').classList.remove('pop');
+    void $('win').offsetWidth;
+    $('win').classList.add('pop');
+    $('spin').disabled = false;
+
+    if (done.golden || done.wheels.some(function (w) { return w.number === 0; })) {
+      [523, 659, 784, 1047].forEach(function (f, i) { tone(f, i * 0.08, 0.25, 0.09); });
+    } else if (color === 'black') {
+      tone(660, 0, 0.12, 0.08);
+      tone(990, 0.07, 0.16, 0.08);
+    } else {
+      tone(560, 0, 0.14, 0.07);
+    }
+
+    checkAwards();
+    save();
+    render();
+    queueAuto();
+  }
+
+  // Stops the wheel without paying, for reset and for moving casino.
+  function halt() {
+    clearTimeout(autoTimer);
+    if (spinning) clearTimeout(spinning.timer);
+    spinning = null;
+    cancelAnimationFrame(frame);
+    frenzyUntil = 0;
+    $('chip').hidden = true;
+    wheels.length = 1;
+    turn(wheels[0], 0);
+    $('extras').textContent = '';
+    $('stage').classList.remove('many');
+    $('orbit').hidden = true;
+    $('hub').className = '';
+    $('number').textContent = 'SPIN';
+    $('color').textContent = 'click';
+    $('win').textContent = '';
+    $('spin').disabled = false;
+  }
+
+  // ── extras: coins, messages, awards, lucky chip ───────────────────────
+  var toastTimer = 0;
+
+  function toast(message) {
+    $('toast').textContent = message;
+    $('toast').hidden = false;
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { $('toast').hidden = true; }, 3500);
+  }
+
+  function burst(amount) {
+    if (document.hidden || document.querySelectorAll('.coin').length > 40) return;
+    var box = $('main-wheel').getBoundingClientRect();
+    for (var i = 0; i < amount; i += 1) {
+      var coin = document.createElement('span');
+      var angle = Math.random() * Math.PI * 2;
+      var reach = box.width * (0.35 + Math.random() * 0.35);
+      coin.className = 'coin';
+      coin.style.left = (box.left + box.width / 2) + 'px';
+      coin.style.top = (box.top + box.height / 2) + 'px';
+      coin.style.setProperty('--x', Math.cos(angle) * reach + 'px');
+      coin.style.setProperty('--y', Math.sin(angle) * reach + 'px');
+      document.body.appendChild(coin);
+      setTimeout(Element.prototype.remove.bind(coin), 850);
+    }
+  }
+
+  function checkAwards() {
+    var fresh = AWARDS.filter(function (a) { return state.awards.indexOf(a.id) === -1 && a.done(); });
+    if (!fresh.length) return;
+    fresh.forEach(function (a) { state.awards.push(a.id); });
+    toast('Award: ' + fresh.map(function (a) { return a.name; }).join(', ') + '  (+' + fresh.length * 2 + '% payouts)');
+  }
+
+  var frenzyUntil = 0;
+  var chipDue = Date.now() + 30000 + Math.random() * 30000;
+  var chipGone = 0;
+
+  function showChip() {
+    var box = $('stage').getBoundingClientRect();
+    var top = Math.max(0, box.top);
+    var height = Math.min(box.bottom, innerHeight) - top;
+    $('chip').style.left = (box.left + 12 + Math.random() * Math.max(0, box.width - 88)) + 'px';
+    $('chip').style.top = (top + 12 + Math.random() * Math.max(0, height - 88)) + 'px';
+    $('chip').hidden = false;
+    chipGone = Date.now() + 9000;
+  }
+
+  $('chip').addEventListener('click', function () {
+    $('chip').hidden = true;
+    frenzyUntil = Date.now() + 15000;
+    state.chipsCaught += 1;
+    wakeAudio();
+    [784, 988, 1175].forEach(function (f, i) { tone(f, i * 0.06, 0.2, 0.09); });
+    checkAwards();
+    save();
+    render();
+  });
+
+  function showStatus() {
+    var left = Math.ceil((frenzyUntil - Date.now()) / 1000);
+    var parts = [];
+    if (left > 0) parts.push('LUCKY RUSH x7 · ' + left + 's');
+    if (state.streak > 1) parts.push(state.streak + ' ' + state.streakColor + ' in a row');
+    $('status').textContent = parts.join('   |   ');
+  }
+
+  setInterval(function () {
+    var now = Date.now();
+    if (!$('chip').hidden && now > chipGone) $('chip').hidden = true;
+    if (now > chipDue && !document.hidden) {
+      chipDue = now + 50000 + Math.random() * 60000;
+      if (state.spins > 0) showChip();
+    }
+    showStatus();
+  }, 500);
+
+  // ── bigger casino ─────────────────────────────────────────────────────
+  var moveArmed = 0;
+
+  function renderMove() {
+    var offer = chipsOnOffer();
+    $('move').disabled = offer < 1;
+    $('move').children[0].textContent = moveArmed && offer ? 'Click again to move' : 'Move to a bigger casino';
+    $('move').children[1].textContent = offer
+      ? 'Get ' + offer + (offer === 1 ? ' chip' : ' chips') + ' (+' + offer * 25 + '% forever). Money and upgrades start over.'
+      : 'Win ' + money(MOVE_AT - state.runEarned) + ' more to earn a chip.' + (state.chips ? ' You have ' + state.chips + '.' : '');
+  }
+
+  $('move').addEventListener('click', function () {
+    var offer = chipsOnOffer();
+    if (offer < 1) return;
+    if (!moveArmed) {
+      moveArmed = setTimeout(function () { moveArmed = 0; renderMove(); }, 3000);
+      renderMove();
+      return;
+    }
+    clearTimeout(moveArmed);
+    moveArmed = 0;
+    halt();
+    var next = blank();
+    ['earned', 'spins', 'red', 'black', 'green', 'chipsCaught', 'golden', 'awards', 'sound'].forEach(function (k) { next[k] = state[k]; });
+    next.chips = state.chips + offer;
+    state = next;
+    toast('New casino: every win now pays ' + (100 + state.chips * 25) + '%.');
+    checkAwards();
+    save();
+    render();
+  });
+
+  ['shop', 'awards'].forEach(function (name) {
+    $('tab-' + name).addEventListener('click', function () {
+      ['shop', 'awards'].forEach(function (other) {
+        $('panel-' + other).hidden = other !== name;
+        $('tab-' + other).setAttribute('aria-selected', String(other === name));
+      });
+    });
+  });
+
+  function queueAuto() {
+    clearTimeout(autoTimer);
+    if (spinning || !state.autoOn || !state.levels.auto) return;
+    autoTimer = setTimeout(spin, PAUSES[state.levels.auto - 1] * 1000);
+  }
+
+  // ── shop and readouts ────────────────────────────────────────────────
+  var buttons = {};
+
+  UPGRADES.forEach(function (u) {
+    var button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'item';
+    button.dataset.id = u.id;
+    button.innerHTML = '<strong></strong><em></em><small></small><u></u>';
+    button.addEventListener('click', function () { buy(u); });
+    $('shop').appendChild(button);
+    buttons[u.id] = button;
+  });
+
+  function buy(u) {
+    var level = state.levels[u.id];
+    var price = cost(u);
+    if (level >= u.max || state.money < price) return;
+    state.money -= price;
+    state.levels[u.id] += 1;
+    if (u.id === 'auto' && level === 0) state.autoOn = true;
+    wakeAudio();
+    tone(880, 0, 0.1, 0.07);
+    syncWheels();
+    checkAwards();
+    save();
+    render();
+    if (u.id === 'auto') queueAuto();
+  }
+
+  function render() {
+    $('bank').textContent = money(state.money);
+    $('average').textContent = average() < 100 ? '$' + average().toFixed(2) : money(average());
+    UPGRADES.forEach(function (u) {
+      var level = state.levels[u.id];
+      var maxed = level >= u.max;
+      var parts = buttons[u.id].children;
+      parts[0].textContent = u.name;
+      parts[1].textContent = maxed ? 'MAX' : money(cost(u));
+      parts[2].textContent = u.info(level);
+      parts[3].textContent = 'Lv ' + level;
+      buttons[u.id].disabled = maxed || state.money < cost(u);
+    });
+    $('auto').hidden = !state.levels.auto;
+    $('auto').setAttribute('aria-pressed', String(state.autoOn));
+    $('auto').textContent = state.autoOn ? 'Auto spin on' : 'Auto spin off';
+    $('sound').setAttribute('aria-pressed', String(state.sound));
+    $('sound').textContent = state.sound ? 'Sound on' : 'Sound off';
+
+    var levels = spinning ? spinning.levels : state.levels;
+    var each = function (n) { return money(Math.round(payout(n, levels) * bonus())); };
+    $('key').innerHTML = '<i style="background:var(--red)"></i>Red ' + each(REDS[0]) +
+      '<i style="background:var(--black)"></i>Black ' + each(BLACKS[0]) +
+      '<i style="background:var(--green)"></i>Green ' + each(0);
+
+    $('history').textContent = '';
+    state.history.forEach(function (n) {
+      var dot = document.createElement('span');
+      dot.className = colorOf(n);
+      dot.textContent = n;
+      $('history').appendChild(dot);
+    });
+
+    $('totals').innerHTML = 'Spins: ' + state.spins.toLocaleString('en-US') +
+      '<br>Red / black / green: ' + state.red + ' / ' + state.black + ' / ' + state.green +
+      '<br>Total won: ' + money(state.earned) +
+      '<br>Permanent bonus: +' + Math.round((bonus() - 1) * 100) + '%';
+
+    $('panel-awards').textContent = '';
+    AWARDS.forEach(function (a) {
+      var row = document.createElement('div');
+      var done = state.awards.indexOf(a.id) !== -1;
+      row.className = 'award' + (done ? ' done' : '');
+      row.innerHTML = '<strong></strong><small></small>';
+      row.children[0].textContent = a.name;
+      row.children[1].textContent = a.info + (done ? ' · +2%' : '');
+      $('panel-awards').appendChild(row);
+    });
+    $('tab-awards').textContent = 'Awards ' + state.awards.length + '/' + AWARDS.length;
+    renderMove();
+    showStatus();
+  }
+
+  // ── input ────────────────────────────────────────────────────────────
+  function press() { wakeAudio(); spin(); }
+
+  $('spin').addEventListener('click', press);
+  $('main-wheel').addEventListener('click', press);
+
+  document.addEventListener('keydown', function (event) {
+    if (event.code !== 'Space' || event.target.closest('button')) return;
+    event.preventDefault();
+    if (!event.repeat) press();
+  });
+
+  $('auto').addEventListener('click', function () {
+    state.autoOn = !state.autoOn;
+    wakeAudio();
+    save();
+    render();
+    queueAuto();
+  });
+
+  $('sound').addEventListener('click', function () {
+    state.sound = !state.sound;
+    wakeAudio();
+    save();
+    render();
+  });
+
+  var armed = 0;
+
+  function disarm() {
+    clearTimeout(armed);
+    armed = 0;
+    $('reset').textContent = 'Reset';
+  }
+
+  $('reset').addEventListener('click', function () {
+    if (!armed) {
+      $('reset').textContent = 'Click again to erase';
+      armed = setTimeout(disarm, 3000);
+      return;
+    }
+    disarm();
+    halt();
+    var sound = state.sound;
+    state = blank();
+    state.sound = sound;
+    save();
+    render();
+  });
+
+  drawFace();
+  addWheel($('main-wheel'));
+  syncWheels();
+
+  // Night shift pays for time the page was closed, up to eight hours.
+  var away = state.seen ? Math.min(8 * 3600, (Date.now() - state.seen) / 1000) : 0;
+  if (away > 60 && state.autoOn && state.levels.auto && state.levels.night) {
+    var spinsAway = away / (spinSeconds(state.levels.speed) + PAUSES[state.levels.auto - 1]);
+    var pay = Math.round(spinsAway * average() * state.levels.night * 0.25);
+    state.money += pay;
+    state.earned += pay;
+    state.runEarned += pay;
+    toast('Your night shift won ' + money(pay) + ' while you were away.');
+  }
+  checkAwards();
+  save();
+  render();
+  queueAuto();
+})();
+</script>
+</body>
+</html>
