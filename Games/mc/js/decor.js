@@ -390,7 +390,7 @@ const DECOR = (() => {
     const [x, y, z] = e.mesh.position.toArray();
     if (drop && world.mode === 'survival') dropItem(stack(ITN.painting, 1), x, y - 0.3, z, true);
     if (typeof burstColor === 'function') burstColor(x - 0.5, y - 0.5, z - 0.5, 0x8a5a2c, 6);
-    if (typeof snd === 'function') snd(700, 0.12, 0.45);
+    if (typeof snd === 'function') sndc('place', 700, 0.12, 0.45);
     saveWorld();
   }
 
@@ -422,7 +422,7 @@ const DECOR = (() => {
     world.paintings ||= [];
     world.paintings.push(d);
     build(d);
-    if (typeof snd === 'function') snd(500, 0.12, 0.45);
+    if (typeof snd === 'function') sndc('place', 500, 0.12, 0.45);
     saveWorld();
     return true;
   }
@@ -598,7 +598,7 @@ const FIRE = (() => {
     const h = raycast();
     if (h && s.id === ITN.flint_and_steel) {
       const hb = B[h.id], x = hb.replace ? h.x : h.x + h.face[0], y = hb.replace ? h.y : h.y + h.face[1], z = hb.replace ? h.z : h.z + h.face[2];
-      const strike = () => { swingT = 1; snd(2600, 0.06, 0.35); setTimeout(() => snd(900, 0.25, 0.25), 60); damageHeld(); };
+      const strike = () => { swingT = 1; sndc('flint', 2600, 0.06, 0.35); setTimeout(() => sndc('', 900, 0.25, 0.25), 60); damageHeld(); };
       if (h.id === CFO) { setBlock(h.x, h.y, h.z, CF); strike(); return; }
       if (h.id === BL.tnt && typeof explode === 'function') { setBlock(h.x, h.y, h.z, 0); strike(); chat('§6Hsssss...'); const g = worldGen; setTimeout(() => { if (playing && g === worldGen) explode(h.x, h.y, h.z, 3); }, 1600); return; }
       if (typeof tryIgnitePortal === 'function' && tryIgnitePortal(x, y, z)) { strike(); chat('§5The portal flickers to life'); return; }
@@ -606,7 +606,7 @@ const FIRE = (() => {
       return _use.apply(this, arguments);
     }
     if (h && h.id === CF && !player.sneak && (isWaterBucket(s.id) || toolOf(s)?.type === 'shovel')) {
-      setBlock(h.x, h.y, h.z, CFO); swingT = 1; snd(5000, 0.35, 0.25); sizzle(h.x, h.y, h.z);
+      setBlock(h.x, h.y, h.z, CFO); swingT = 1; sndc('extinguish', 5000, 0.35, 0.25); sizzle(h.x, h.y, h.z);
       if (isWaterBucket(s.id)) { if (world.mode === 'survival') { inv.slots[sel] = { id: ITN.bucket, count: 1 }; hudDirty = true; } }
       else damageHeld();
       return;

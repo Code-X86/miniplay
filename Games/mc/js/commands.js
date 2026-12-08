@@ -1,6 +1,5 @@
-// BlockCraft chat commands (extends COMMANDS from inventory.js; loaded after dimension.js / decor.js). Dev commands stay
-// locked until /devmode (FREE_CMDS are open to everyone). Also: /help listing + Tab completion of command names and
-// common arguments.
+// BlockCraft chat commands (extends COMMANDS from inventory.js; loaded after dimension.js / decor.js). Every command is
+// open to every player; js/debug.js adds a few for a player named "debug". Also: /help listing + Tab completion.
 (() => {
   if (typeof COMMANDS !== 'object') return;
   const own = k => Object.prototype.hasOwnProperty.call(COMMANDS, k);
@@ -95,6 +94,7 @@
     if (k === 'structure') k = (a[1] || '').toLowerCase();
     if (k === 'biome') return C.locatebiome(a.slice(1));
     if (!k) return chat('§cUsage: /locate <' + STRUCTS.join('|') + '>  or  /locate biome <name>');
+    if (/^village/.test(k) && typeof VILLAGES !== 'undefined') return VILLAGES.locate();
     if (/^village/.test(k)) return chat('§eVillages do not generate in this world (villagers wander in on their own). Try /locate cabin, /locate well or /locate biome plains.');
     if (k === 'house') k = 'cabin'; if (k === 'temple' || k === 'desert_pyramid') k = 'pyramid'; if (k === 'ruin') k = 'ruins';
     if (!STRUCTS.includes(k)) { if (BIOMES.includes(k)) return C.locatebiome([k]); return chat('§cUnknown structure. Structures here: ' + STRUCTS.join(', ') + '  (biomes: /locate biome <name>)'); }
@@ -284,20 +284,19 @@
     heal: '', feed: '', fly: '[on|off]', speed: '<0.1-10|reset>', spawnpoint: '[x y z]', setworldspawn: '[x y z]',
     fill: '<x1 y1 z1> <x2 y2 z2> <block> [replace <block>|hollow|outline|keep|destroy]', setblock: '<x y z> <block>',
     clone: '<x1 y1 z1> <x2 y2 z2> <x y z> [masked]', difficulty: '<peaceful|easy|normal|hard>', gamerule: '<rule> [true|false]',
-    dimension: '<overworld|nether|end>', devmode: '',
+    dimension: '<overworld|nether|end>', esp: '<mobs|items|mob|block|off>', outline: '<chunk|biome|off>',
   };
+  const shown = k => typeof DEBUG === 'undefined' || DEBUG.allowed(k);   // debug tools stay hidden from other names
   C.help = a => {
-    const free = cmd => FREE_CMDS.has(cmd);
-    const names = Object.keys(COMMANDS).filter(k => k in USAGE && (devUnlocked || free(k))).sort();
+    const names = Object.keys(COMMANDS).filter(k => k in USAGE && shown(k)).sort();
     const q = (a[0] || '').toLowerCase().replace(/^\//, '');
-    if (q && !/^\d+$/.test(q)) { if (!own(q)) return chat('§cUnknown command: /' + q); return chat('§e/' + q + ' ' + (USAGE[q] || '')); }
+    if (q && !/^\d+$/.test(q)) { if (!own(q) || !shown(q)) return chat('§cUnknown command: /' + q); return chat('§e/' + q + ' ' + (USAGE[q] || '')); }
     const per = 10, pages = Math.ceil(names.length / per), pg = Math.max(1, Math.min(pages, parseInt(q) || 1));
-    chat(`§e--- Commands (page ${pg}/${pages}) ---` + (devUnlocked ? '' : '  §7(/devmode unlocks the rest)'));
+    chat(`§e--- Commands (page ${pg}/${pages}) ---`);
     for (const k of names.slice((pg - 1) * per, pg * per)) chat('§b/' + k + ' §7' + USAGE[k]);
     if (pg < pages) chat('§7/help ' + (pg + 1) + ' for more · Tab completes commands');
   };
   Object.assign(COMMANDS, C);
-  for (const k of ['biome', 'home', 'sethome', 'back', 'me', 'help']) FREE_CMDS.add(k);
 
   // new worlds: fresh per-player extras; a world spawn set by /setworldspawn wins over the found one
   const _init = initPlayer;
@@ -314,7 +313,8 @@
     time: () => ['set', 'add', 'query'], weather: () => ['clear', 'rain', 'thunder', 'snow', 'cloudy'], gamemode: () => ['survival', 'creative'], gm: () => ['survival', 'creative'],
     difficulty: () => ['peaceful', 'easy', 'normal', 'hard'], gamerule: () => Object.keys(GAMERULES), fly: () => ['on', 'off'], dimension: () => ['overworld', 'nether', 'end'],
     give: () => [...B.filter(Boolean), ...Object.values(IT)].map(d => d.key), clear: () => [...B.filter(Boolean), ...Object.values(IT)].map(d => d.key),
-    setblock: null, help: () => Object.keys(USAGE),
+    setblock: null, help: () => Object.keys(USAGE).filter(shown),
+    esp: () => DEBUG.isDebug() ? DEBUG.words('esp') : [], outline: () => DEBUG.isDebug() ? DEBUG.words('outline') : [],
   };
   const ARG2 = { time: { set: ['day', 'noon', 'sunset', 'night', 'midnight', 'sunrise'] }, locate: { biome: BIOMES }, gamerule: Object.fromEntries(Object.keys(GAMERULES).map(k => [k, ['true', 'false']])) };
   let tabState = null;
@@ -325,7 +325,7 @@
     if (!tabState || tabState.out !== v) {
       const parts = v.slice(1).split(' '), last = parts[parts.length - 1].toLowerCase();
       let opts = [];
-      if (parts.length === 1) opts = Object.keys(COMMANDS).filter(k => devUnlocked || FREE_CMDS.has(k));
+      if (parts.length === 1) opts = Object.keys(COMMANDS).filter(shown);
       else if (parts.length === 2) { const f = ARGS[parts[0].toLowerCase()]; opts = f ? f() : []; }
       else if (parts.length === 3) { const t = ARG2[parts[0].toLowerCase()]; opts = (t && t[parts[1]]) || []; }
       const m = [...new Set(opts)].filter(o => o.toLowerCase().startsWith(last)).sort();

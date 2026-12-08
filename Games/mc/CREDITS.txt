@@ -1,0 +1,6 @@
+BlockCraft
+
+Sound recordings: authors from the VoxeLibre and Minetest Game projects, under CC0, CC BY, CC BY-SA,
+MIT, LGPL or GPL licences as listed file by file in LICENSE-sounds.txt. The recordings are unmodified.
+
+Three.js (vendor/three.min.js): MIT licence, copyright the three.js authors.

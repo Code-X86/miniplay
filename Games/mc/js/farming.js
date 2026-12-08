@@ -77,7 +77,7 @@ const FARM = (() => {
     if (up) setBlock(h.x, h.y + 1, h.z, 0);
     setBlock(h.x, h.y, h.z, BL.farmland);
     if (world.mode === 'survival') damageHeld();
-    snd(420, 0.09, 0.4, h.x + 0.5, h.y + 0.5, h.z + 0.5);
+    sndc('dig_soft', 420, 0.09, 0.4, h.x + 0.5, h.y + 0.5, h.z + 0.5);
     if (typeof burstColor === 'function') burstColor(h.x + 0.5, h.y + 1, h.z + 0.5, 0x8a5a34, 4);
     return true;
   }
@@ -90,7 +90,7 @@ const FARM = (() => {
     const id = BL[kind + '_stage_0']; if (!id) return false;
     setBlock(x, y, z, id);
     if (world.mode === 'survival') consumeHeld();
-    snd(520, 0.07, 0.3, x + 0.5, y + 0.5, z + 0.5);
+    sndc('place', 520, 0.07, 0.3, x + 0.5, y + 0.5, z + 0.5);
     return true;
   }
   function boneMeal(h) {
@@ -101,7 +101,7 @@ const FARM = (() => {
     setBlock(h.x, h.y, h.z, next);
     if (world.mode === 'survival') consumeHeld();
     if (typeof burstColor === 'function') burstColor(h.x + 0.5, h.y + 0.5, h.z + 0.5, 0x9fe06a, 8);
-    snd(620, 0.12, 0.35, h.x + 0.5, h.y + 0.5, h.z + 0.5);
+    sndc('dig_plant', 620, 0.12, 0.35, h.x + 0.5, h.y + 0.5, h.z + 0.5);
     return true;
   }
   function placeBed(h) {
@@ -122,7 +122,7 @@ const FARM = (() => {
     setBlock(x, y, z, foot); setBlock(hx, y, hz, head);
     if (world.mode === 'survival') consumeHeld();
     placeT = 1;
-    snd(360, 0.12, 0.4, x + 0.5, y + 0.5, z + 0.5);
+    sndc('break', 360, 0.12, 0.4, x + 0.5, y + 0.5, z + 0.5);
     return true;
   }
   function sleep(h) {
@@ -134,7 +134,7 @@ const FARM = (() => {
     player.spawn = [fx + 0.5, h.y + 0.6, fz + 0.5];
     time = 0.02;
     chat('§7You slept through the night. Spawn point set.');
-    snd(520, 0.5, 0.45, h.x + 0.5, h.y + 0.5, h.z + 0.5);
+    sndc('step_wool', 520, 0.5, 0.45, h.x + 0.5, h.y + 0.5, h.z + 0.5);
     return true;
   }
   function use(h, s, d) {

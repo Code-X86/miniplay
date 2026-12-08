@@ -785,10 +785,11 @@ function buildVillager() {
 const VILLAGER_NAMES = ['Bram', 'Odile', 'Tomas', 'Wren', 'Hilde', 'Aldo', 'Maren', 'Pip', 'Garrick', 'Ysolde', 'Fenn', 'Rosa'];
 function nameTag(text) {
   const cv = document.createElement('canvas'); cv.width = 256; cv.height = 64; const x = cv.getContext('2d');
-  x.font = 'bold 34px monospace'; const w = Math.min(250, x.measureText(text).width + 20);
-  x.fillStyle = 'rgba(0,0,0,0.45)'; x.fillRect(128 - w / 2, 8, w, 48); x.fillStyle = '#fff'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(text, 128, 33);
+  x.font = 'bold 34px monospace'; const w = x.measureText(text).width + 20;
+  cv.width = Math.max(256, Math.ceil(w) + 6); x.font = 'bold 34px monospace';   // widen the canvas for long names (resizing resets the context)
+  x.fillStyle = 'rgba(0,0,0,0.45)'; x.fillRect(cv.width / 2 - w / 2, 8, w, 48); x.fillStyle = '#fff'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(text, cv.width / 2, 33);
   const t = new THREE.CanvasTexture(cv); const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, depthWrite: false, transparent: true }));
-  sp.scale.set(1.2, 0.3, 1); return sp;
+  sp.scale.set(1.2 * cv.width / 256, 0.3, 1); return sp;
 }
 // distance-attenuated mob voices (snd = filtered noise burst); multi-step calls via timeouts
 function mobVoice(m, dist) {
@@ -835,7 +836,7 @@ function mobInteract(m, s, d) {
       if (u) u.value.setRGB(0.86, 0.66, 0.6);
     }
     if (typeof dropItem === 'function') dropItem(stack(itemId('wool'), 1), m.pos.x, m.pos.y + 0.6, m.pos.z);
-    snd(680, 0.1, 0.35, m.pos.x, m.pos.y + 0.5, m.pos.z);
+    sndc('shears', 680, 0.1, 0.35, m.pos.x, m.pos.y + 0.5, m.pos.z);
     damageHeld();
     return true;
   }
@@ -843,17 +844,17 @@ function mobInteract(m, s, d) {
   const surv = world.mode === 'survival', eat = () => { if (surv) consumeHeld(); };
   const hearts = () => burstColor(m.pos.x, m.pos.y + m.def.h + 0.15, m.pos.z, 0xff6f9a, 6);
   if (m.baby) {                                     // feeding a baby shortens its growth
-    if ((m.growT || 0) > 45) { m.growT -= 60; eat(); hearts(); snd(760, 0.1, 0.3, m.pos.x, m.pos.y + 0.5, m.pos.z); return true; }
+    if ((m.growT || 0) > 45) { m.growT -= 60; eat(); hearts(); sndc('eat', 760, 0.1, 0.3, m.pos.x, m.pos.y + 0.5, m.pos.z); return true; }
     return false;
   }
   if (m.loveCd > 0 || m.hurt > 0.2) return false;
   if (m.inLove > 0) { eat(); m.inLove = 30; hearts(); return true; }
-  m.inLove = 30; m.panic = 0; eat(); hearts(); snd(760, 0.1, 0.3, m.pos.x, m.pos.y + 0.5, m.pos.z);
+  m.inLove = 30; m.panic = 0; eat(); hearts(); sndc('eat', 760, 0.1, 0.3, m.pos.x, m.pos.y + 0.5, m.pos.z);
   for (const o of mobs) {                            // two fed animals of the same kind make a baby
     if (o === m || o.type !== m.type || o.baby || !(o.inLove > 0) || o.pos.distanceTo(m.pos) > 8) continue;
     const bx = (m.pos.x + o.pos.x) / 2, bz = (m.pos.z + o.pos.z) / 2, by = Math.max(m.pos.y, o.pos.y);
     const baby = spawnMob(m.type, bx, by, bz, { baby: true });
-    if (baby) { baby.yaw = Math.random() * 6.28; hearts(); burstColor(bx, by + m.def.h, bz, 0xff9ec0, 8); snd(900, 0.18, 0.35, bx, by + 0.6, bz); }
+    if (baby) { baby.yaw = Math.random() * 6.28; hearts(); burstColor(bx, by + m.def.h, bz, 0xff9ec0, 8); sndc('pickup', 900, 0.18, 0.35, bx, by + 0.6, bz); }
     m.inLove = o.inLove = 0; m.loveCd = o.loveCd = 45;
     break;
   }
@@ -930,7 +931,7 @@ function damageMob(m, amt, fromX, fromZ, byPlayer) {
     for (const o of mobs) if (o.type === m.type && o !== m && !o.def.neutral && o.pos.distanceTo(m.pos) < 8) { o.panic = 3.5; if (far) o.fleeYaw = Math.atan2(o.pos.x - fromX, o.pos.z - fromZ); }
   }
   if (byPlayer) m.target = true;
-  snd(m.def.hostile ? 250 : 500, 0.15, 0.4, m.pos.x, m.pos.y + m.def.h * 0.5, m.pos.z);
+  sndc(SFX.mobHit(m), m.def.hostile ? 250 : 500, 0.15, 0.4, m.pos.x, m.pos.y + m.def.h * 0.5, m.pos.z);
   if (m.hp <= 0) {
     for (const [key, n] of m.def.drops(m)) if (n > 0) dropItem(stack(itemId(key), n), m.pos.x, m.pos.y + 0.5, m.pos.z, true);
     if (byPlayer && typeof gainXP === 'function') gainXP(MOB_XP[m.type] || 1);
@@ -1279,7 +1280,7 @@ function shootArrow(m, at) {
   const mesh = new THREE.Mesh(arrowGeo, arrowMat); scene.add(mesh);
   const a = { pos: from, vel: v, mesh, life: 6, dmg: m.def.dmg, from: m.def.n };
   arrows.push(a);
-  snd(1800, 0.08, 0.3);
+  sndc('bow', 1800, 0.08, 0.3);
   return a;
 }
 // player-fired arrow: charge 0..1 sets speed and damage; the block collision still stops it
@@ -1292,7 +1293,7 @@ function playerArrow(power) {
   const mesh = new THREE.Mesh(arrowGeo, arrowMat); scene.add(mesh);
   const a = { owner: 'player', pos: start, vel: v, mesh, life: 8, dmg: 2 + power * 7, from: 'Player' };
   arrows.push(a);
-  snd(1750, 0.08, 0.35);
+  sndc('bow', 1750, 0.08, 0.35);
   return a;
 }
 // visual-only arrow (damage is decided by the caller)
@@ -1430,7 +1431,7 @@ function updateDropped(dt) {
     if (e.pickupDelay <= 0 && !player.dead && d < 1.8 && e.stack.count > 0) {
       if (d < 0.9) {
         const left = addItem(e.stack.id, e.stack.count, e.stack.dur);
-        if (left < e.stack.count) snd(2400, 0.05, 0.2);
+        if (left < e.stack.count) sndc('pickup', 2400, 0.05, 0.2);
         e.stack.count = left;
       } else if (canAdd(e.stack.id)) { p.x += dx / d * dt * 8; p.y += dy / d * dt * 8; p.z += dz / d * dt * 8; }
     }

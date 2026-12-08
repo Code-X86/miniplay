@@ -140,9 +140,9 @@ const UI = (() => {
     try { initAudio(); } catch (e) {}
     if (typeof snd !== 'function') return;
     const j = 0.9 + Math.random() * 0.2;
-    if (kind === 'hover') snd(5200 * j, 0.018, 0.05);
-    else if (kind === 'open') { snd(900 * j, 0.12, 0.18); }
-    else { snd(3000 * j, 0.035, 0.35); setTimeout(() => snd(1400 * j, 0.05, 0.2), 25); }
+    if (kind === 'hover') sndc('', 5200 * j, 0.018, 0.05);
+    else if (kind === 'open') { sndc('click', 900 * j, 0.12, 0.18); }
+    else { sndc('click', 3000 * j, 0.035, 0.35); setTimeout(() => sndc('', 1400 * j, 0.05, 0.2), 25); }
   }
   document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('.btn,.stab'); if (b) uiSound('click'); }, true);
   document.addEventListener('mouseover', e => { const b = e.target.closest && e.target.closest('.btn,.stab'); if (b && !b.contains(e.relatedTarget)) uiSound('hover'); });

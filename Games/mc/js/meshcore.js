@@ -51,6 +51,7 @@ const MAT_OF = B.map(b => !b ? 0 : b.key === 'mirror' ? 8 : b.key === 'lava' ? 6
 // flag carried in aLight.z (2 + flicker) so glowstone stays steady while a torch breathes.
 const LIGHT_STYLE = B.map(b => {
   if (!b || !b.light) return [1.0, 0.8, 0.6, 0, 0];
+  if (b.glow) return [b.glow[0], b.glow[1], b.glow[2], 0, 0];   // coloured lamps cast their own colour
   switch (b.key) {
     case 'torch': case 'fire': case 'campfire': case 'jack_o_lantern': return [1.0, 0.52, 0.18, 0.55, 0];
     case 'furnace_lit': return [1.0, 0.55, 0.22, 0.34, 0];

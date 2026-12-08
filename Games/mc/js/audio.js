@@ -111,6 +111,31 @@ const BCAUDIO = (() => {
     return p;
   }
 
+  // how much solid material lies between the listener and a sound: 0 clear .. 1 fully walled off
+  function occlusion(x, y, z) {
+    if (cfg().audioOcclusion === false || typeof camera === 'undefined' || typeof getBlock !== 'function' || typeof world === 'undefined' || !world) return 0;
+    const c = camera.position, dx = x - c.x, dy = y - c.y, dz = z - c.z, d = Math.hypot(dx, dy, dz);
+    if (d < 1.5 || d > 48) return 0;
+    let walls = 0, last = '';
+    for (let t = 0.8; t < d - 0.8; t += 0.5) {
+      const bx = Math.floor(c.x + dx * t / d), by = Math.floor(c.y + dy * t / d), bz = Math.floor(c.z + dz * t / d), key = bx + ',' + by + ',' + bz;
+      if (key === last) continue;
+      last = key;
+      const id = getBlock(bx, by, bz);
+      if (id && isSolid(id)) walls += B[id].leaves ? 0.3 : 1;
+      if (walls >= 3) return 1;
+    }
+    return walls / 3;
+  }
+
+  // per-category mix (Options > Sound mix)
+  function mix(x, y, z) {
+    const s = cfg();
+    if (x === undefined) return s.volUi ?? 1;
+    if (typeof mobs !== 'undefined') for (const m of mobs) if (Math.abs(m.pos.x - x) < 1.2 && Math.abs(m.pos.z - z) < 1.2 && y - m.pos.y > -1 && y - m.pos.y < 3.5) return s.volMobs ?? 1;
+    return s.volBlocks ?? 1;
+  }
+
   function connectPan(node, x, y, z) {
     if (x === undefined) {
       const s = cfg();
@@ -118,7 +143,13 @@ const BCAUDIO = (() => {
       if (p.pan) p.pan.value = (Math.random() * 2 - 1) * 0.22 * (s.audioStereo ?? 1);
       node.connect(p); return p;
     }
-    return node.connect(panNode(x, y, z));
+    // world sound: walls and distance take the top end off
+    const walled = occlusion(x, y, z), far = typeof camera !== 'undefined' ? Math.hypot(x - camera.position.x, y - camera.position.y, z - camera.position.z) : 0;
+    const lp = AC.createBiquadFilter(); lp.type = 'lowpass';
+    lp.frequency.value = Math.max(320, Math.min(19000 - far * 260, 320 + 18680 * Math.pow(1 - walled, 3)));
+    const g = AC.createGain(); g.gain.value = 1 - 0.6 * walled;
+    node.connect(lp); lp.connect(g);
+    return g.connect(panNode(x, y, z));
   }
 
   function track(src) {
@@ -131,7 +162,7 @@ const BCAUDIO = (() => {
     const s = cfg();
     if (!s.volume || !ensure()) return;
     if (voices >= MAX_VOICES) return;
-    const v = vol * (s.volume ?? 1) * 0.95;
+    const v = vol * (s.volume ?? 1) * 0.95 * mix(x, y, z);
     if (v < 0.002) return;
     try {
       const src = AC.createBufferSource(); src.buffer = burst(freq, Math.max(0.02, dur));
@@ -146,7 +177,8 @@ const BCAUDIO = (() => {
   }
 
   // play a pre-made (footstep) buffer, positional when x/y/z are given
-  function sample(buffer, x, y, z, vol, rate) {
+  function sample(buffer, x, y, z, vol, rate, category) {
+    if (category === undefined) vol *= cfg().volSteps ?? 1;   // footsteps are the only untagged caller
     if (!buffer || !ensure() || !cfg().volume || voices >= MAX_VOICES) return;
     try {
       const src = AC.createBufferSource(); src.buffer = buffer; src.playbackRate.value = rate || 1;
@@ -243,11 +275,13 @@ const BCAUDIO = (() => {
     G.wet.gain.setTargetAtTime((0.32 + lastCave * 0.55) * (s.audioReverb ?? 0.6), t, 0.5);
     G.send.gain.setTargetAtTime(0.1 + lastCave * 0.5, t, 0.5);
     G.muff.frequency.setTargetAtTime(lastUnder > 0.02 ? 420 : 20000, t, 0.15);
+    G.amb.gain.setTargetAtTime(s.volAmbient ?? 1, t, 0.1);
+    G.ui.gain.setTargetAtTime(s.volUi ?? 1, t, 0.1);
   }
 
   function setWidth(w) { if (G) G.width = w; }
 
-  return { ensure, sfx, sample, updateListener, frame, setWidth, loadSample, sampleReady, warm, playSample, loopSample,
+  return { ensure, occlusion, sfx, sample, updateListener, frame, setWidth, loadSample, sampleReady, warm, playSample, loopSample,
     input: () => (ensure() ? G.inp : null),
     ambience: () => (ensure() ? G.amb : null),
     music: () => (ensure() ? G.mus : null),

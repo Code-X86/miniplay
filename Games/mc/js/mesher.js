@@ -1447,7 +1447,7 @@ const MESHW = (() => {
   function start() {
     if (w) return true; if (broken) return false;
     try {
-      w = new Worker('js/meshworker.js?v=20261126d');
+      w = new Worker('js/meshworker.js?v=20261207u');
       w.onmessage = e => {
         const m = e.data;
         if (m.type === 'err') { fail(m.msg); return; }

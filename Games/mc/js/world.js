@@ -1,6 +1,6 @@
 'use strict';
 const CS = 16, CH = 128, SEA = 32;
-const SAVE_KEY = 'blockcraft2';
+let saveKey = 'blockcraft2';   // the active world's storage key (js/worlds.js)
 let world = null, SEED = 0;
 const chunks = new Map();
 let occRev = 0;   // bumps when a block edit can change what the cave-occlusion flood can reach (mesher.js CULL)
@@ -14,13 +14,13 @@ let dimItemStash = [];   // saved dropped items of the dimensions we are not in:
 function curEdits() { if (!currentDim) return world.edits; const ds = (world.dims ||= {}); return ((ds[currentDim] ||= {}).edits ||= {}); }
 function contKey(x, y, z) { return DIM_KEY[currentDim] + x + ',' + y + ',' + z; }
 
-function hasSave() { try { return !!localStorage.getItem(SAVE_KEY); } catch (e) { return false; } }
+function hasSave() { try { return !!localStorage.getItem(saveKey); } catch (e) { return false; } }
 // /gamerule: per-world switches (saved with the world); missing = default
 const GAMERULES = { keepInventory: false, doDaylightCycle: true, doMobSpawning: true, doWeatherCycle: true, waterFlow: true, doFireTick: true };
 function gameRule(k) { const r = typeof world !== 'undefined' && world && world.rules; return r && typeof r[k] === 'boolean' ? r[k] : GAMERULES[k]; }
-function newWorld(seed, mode) { world = { seed, mode, edits: {}, containers: {}, player: null, time: 0.25, mobs: [], items: [], dims: {}, dim: 0 }; SEED = seed; currentDim = 0; dimItemStash = []; }
+function newWorld(seed, mode) { world = { seed, mode, edits: {}, containers: {}, player: null, time: 0.25, mobs: [], items: [], dims: {}, dim: 0, villages: true }; SEED = seed; currentDim = 0; dimItemStash = []; }
 function loadSave() {
-  try { world = JSON.parse(localStorage.getItem(SAVE_KEY)); } catch (e) { world = null; }
+  try { world = JSON.parse(localStorage.getItem(saveKey)); } catch (e) { world = null; }
   if (!world || typeof world !== 'object' || typeof world.seed !== 'number') { console.warn('save unreadable, starting a new world'); newWorld((Math.random() * 1e9) | 0, 'survival'); return false; }
   delete world.mp;   // stale session flag that an earlier build could leave in a save
   world.containers ||= {}; world.edits ||= {}; world.mode ||= 'survival';
@@ -35,7 +35,7 @@ function saveWorld(now) {
     world.player = playerSaveData(); world.time = time;
     world.dim = currentDim;
     world.items = droppedItems.map(e => currentDim ? { x: e.pos.x, y: e.pos.y, z: e.pos.z, s: e.stack, d: currentDim } : { x: e.pos.x, y: e.pos.y, z: e.pos.z, s: e.stack }).concat(dimItemStash);
-    try { localStorage.setItem(SAVE_KEY, JSON.stringify(world)); saveFailed = false; }
+    try { localStorage.setItem(saveKey, JSON.stringify(world)); saveFailed = false; if (typeof WORLDS !== 'undefined') WORLDS.touch(); }
     catch (e) { console.warn('save failed', e); if (!saveFailed && typeof chat === 'function') chat('§cCould not save the world (browser storage full?)'); saveFailed = true; }
   };
   const run = () => { lastSaveAt = performance.now(); f(); };
@@ -471,6 +471,7 @@ function genChunk(cx, cz) {
   }
   const chests = [];
   maxY = Math.max(maxY, placeStructures(d, cx, cz, chests));
+  if (typeof VILLAGES !== 'undefined') maxY = Math.max(maxY, VILLAGES.place(d, cx, cz, chests));
   return finishChunk(cx, cz, d, maxY, chests);
 }
 // apply saved edits, pre-fill structure loot, heightmap + lights, register (shared by every dimension's generator)
@@ -552,6 +553,7 @@ function placeStructures(d, cx, cz, chests) {
     const ox = ncx * CS + 5 + ((hash2(ncx, ncz, SEED + 1701) * 6) | 0), oz = ncz * CS + 5 + ((hash2(ncx, ncz, SEED + 1702) * 6) | 0);
     const s = surface(ox, oz), b = s.b, h = s.h, v = hash2(ncx, ncz, SEED + 1703);
     if (h <= SEA || h > CH - 30 || ravineAt(ox, oz) > 0) continue;
+    if (typeof VILLAGES !== 'undefined' && VILLAGES.covers(ox, oz)) continue;   // villages keep their ground to themselves
     let type = null, r = 3;
     if (b === 'desert') { type = 'pyramid'; r = 6; }
     else if (b === 'beach') type = 'lighthouse';

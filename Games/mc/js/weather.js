@@ -252,9 +252,9 @@ function spawnBolt(cam, bx, bz, seed, gy0) {
   setTimeout(() => { if (live()) {
     const v1 = Math.max(0, 0.55 * (1 - d / 140));
     if (typeof BCAUDIO !== 'undefined' && BCAUDIO.playSample && typeof SOUND_ASSETS !== 'undefined' && SOUND_ASSETS && SOUND_ASSETS.thunder_roll && BCAUDIO.playSample('thunder_roll', Math.min(1, v1 * 1.6), tx, cam.y + 2, tz, 0.92 + Math.random() * 0.12)) return;
-    snd(200, 0.6, v1, tx, cam.y + 2, tz); snd(90, 2.2, 0.6, tx, cam.y + 2, tz);
+    sndc('thunder', 200, 0.6, v1, tx, cam.y + 2, tz); sndc('', 90, 2.2, 0.6, tx, cam.y + 2, tz);
   } }, delay);
-  if (Math.random() < 0.3) setTimeout(() => { if (live() && !(typeof BCAUDIO !== 'undefined' && BCAUDIO.sampleReady && BCAUDIO.sampleReady('thunder_roll'))) { snd(60, 3.5, 0.9, tx, cam.y + 2, tz); snd(140, 1.2, 0.4, -tx + 2 * cam.x, cam.y + 2, -tz + 2 * cam.z); } }, delay + 400);
+  if (Math.random() < 0.3) setTimeout(() => { if (live() && !(typeof BCAUDIO !== 'undefined' && BCAUDIO.sampleReady && BCAUDIO.sampleReady('thunder_roll'))) { sndc('thunder', 60, 3.5, 0.9, tx, cam.y + 2, tz); sndc('', 140, 1.2, 0.4, -tx + 2 * cam.x, cam.y + 2, -tz + 2 * cam.z); } }, delay + 400);
   return { x: bx, z: bz, seed, gy };
 }
 

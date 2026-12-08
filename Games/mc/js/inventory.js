@@ -25,7 +25,7 @@ function held() { return inv.slots[sel]; }
 function consumeHeld(n = 1) { const s = inv.slots[sel]; if (!s) return; s.count -= n; if (s.count <= 0) inv.slots[sel] = null; hudDirty = true; }
 function damageHeld() {
   const s = inv.slots[sel]; if (!s || !s.dur || world.mode === 'creative') return;
-  s.dur--; if (s.dur <= 0) { inv.slots[sel] = null; snd(3000, 0.2, 0.5); chat('§7Your ' + itemDef(s.id).n + ' broke!'); }
+  s.dur--; if (s.dur <= 0) { inv.slots[sel] = null; sndc('toolbreak', 3000, 0.2, 0.5); chat('§7Your ' + itemDef(s.id).n + ' broke!'); }
   hudDirty = true;
 }
 function moveInto(st, arr, idxs) {
@@ -92,9 +92,9 @@ function chestOpenFx(cont) {
   chestFx.group.position.set(cx + backX * 0.5, y + 1.0, cz + backZ * 0.5);
   chestFx.group.rotation.set(0, yaw, 0);
   chestFx.t = 0; chestFx.open = true; chestFx.group.visible = true;
-  if (typeof snd === 'function') snd(190, 0.16, 0.28, x + 0.5, y + 0.7, z + 0.5);
+  if (typeof snd === 'function') sndc('chest_open', 190, 0.16, 0.28, x + 0.5, y + 0.7, z + 0.5);
 }
-function chestCloseFx() { if (chestFx && chestFx.open) { chestFx.open = false; if (typeof snd === 'function') snd(150, 0.12, 0.22, chestFx.group.position.x, chestFx.group.position.y - 0.3, chestFx.group.position.z - 0.5); } }
+function chestCloseFx() { if (chestFx && chestFx.open) { chestFx.open = false; if (typeof snd === 'function') sndc('chest_close', 150, 0.12, 0.22, chestFx.group.position.x, chestFx.group.position.y - 0.3, chestFx.group.position.z - 0.5); } }
 function tickChestAnim(dt) {
   if (!chestFx || !chestFx.group.visible) return;
   const target = chestFx.open ? 1 : 0;
@@ -123,12 +123,29 @@ function openScreen(type, cont) {
     title('Creative Inventory');
     const search = document.createElement('input'); search.className = 'search'; search.placeholder = 'Search items...';
     panel.appendChild(search);
+    const chips = document.createElement('div'); chips.className = 'cchips'; panel.appendChild(chips);
     const box = document.createElement('div'); box.className = 'cbox'; panel.appendChild(box);
+    const COLORED = /(^|_)(white|orange|magenta|light_blue|yellow|lime|pink|gray|light_gray|cyan|purple|blue|brown|green|red|black)($|_)|^(wool|glass_|glazed|carpet|lamp_|terracotta)/;
+    const CATS = {
+      All: () => true,
+      Building: d => !!d.shape && !d.liquid && d.shape !== 'cross' && !COLORED.test(d.key) && !d.light,
+      Shapes: d => d.shape === 'box',
+      Colors: d => !!d.shape && COLORED.test(d.key),
+      Wood: d => /planks|log|stem|wood|fence|door|ladder|barrel|crate/.test(d.key),
+      Lights: d => d.light > 0,
+      Items: d => !d.shape,
+    };
+    let cat = 'All';
+    for (const name in CATS) {
+      const b = document.createElement('button'); b.type = 'button'; b.className = 'tbtn' + (name === cat ? ' on' : ''); b.textContent = name;
+      b.onclick = () => { cat = name; for (const other of chips.children) other.classList.toggle('on', other === b); fill(); };
+      chips.appendChild(b);
+    }
     const all = [...B.filter(b => b && !b.hidden).map(b => b.id), ...Object.keys(IT).map(Number).filter(id => !IT[id].hidden)];
     const fill = () => {
       box.innerHTML = ''; slotEls = slotEls.filter(r => r.kind !== 'creative');
       const q = search.value.toLowerCase();
-      const ids = all.filter(id => itemDef(id).n.toLowerCase().includes(q));
+      const ids = all.filter(id => itemDef(id).n.toLowerCase().includes(q) && CATS[cat](itemDef(id)));
       if (!ids.length) { const n = document.createElement('div'); n.className = 'cempty'; n.textContent = 'No items match "' + search.value + '"'; box.appendChild(n); return; }
       box.appendChild(grid(9, ids.map(id => { const el = mkSlot(null, 0, 'creative', { id }); el.innerHTML = slotInner({ id, count: 1 }); return el; })));
     };
@@ -214,7 +231,7 @@ function clickSlot(ref, button, shift) {
       else cursor = stack(res.id, res.count);
       consumeCraft();
     }
-    snd(1500, 0.06, 0.2);
+    sndc('click', 1500, 0.06, 0.2);
     hudDirty = true; return refreshScreen();
   }
   const s = arr[i];
@@ -371,7 +388,7 @@ function findItem(name) {
   return all.find(d => d.key === name || d.n.toLowerCase() === name.replace(/_/g, ' ')) || all.find(d => d.key.includes(name) || d.n.toLowerCase().includes(name.replace(/_/g, ' ')));
 }
 const COMMANDS = {
-  help: () => chat(!devUnlocked ? '§eCommands: /seed, /pos, /spawn, /kill, /clear, /list, /devmode (dev commands)' : '§eCommands: /gamemode <survival|creative>, /time set <day|night|noon|midnight>, /give <item> [n], /tp <x> <y> <z>, /summon <pig|cow|sheep|zombie|skeleton|creeper>, /kill, /heal, /feed, /clear, /seed, /spawn, /killall, /pos, /weather <clear|rain|thunder|snow>'),
+  help: () => chat('§eType /help for the command list'),
   gamemode: a => { const m = (a[0] || '').startsWith('c') || a[0] === '1' ? 'creative' : 'survival'; setGameMode(m); chat('§7Set game mode to ' + m); },
   gm: a => COMMANDS.gamemode(a),
   time: a => { const v = { day: 0.02, noon: 0.25, sunset: 0.48, night: 0.55, midnight: 0.75, sunrise: 0.98 }[a[1]] ?? parseFloat(a[1]); if (isNaN(v)) return chat('§cUsage: /time set day|night|noon|midnight'); time = ((v % 1) + 1) % 1; chat('§7Set the time'); },
@@ -388,27 +405,10 @@ const COMMANDS = {
   weather: a => { const m = { clear: 'clear', cloudy: 'cloudy', rain: 'rain', thunder: 'thunder', storm: 'thunder', snow: 'snow' }[(a[0] || '').toLowerCase()]; if (!m || !setWeather(m)) return chat('§cUsage: /weather clear|rain|thunder|snow'); chat('§7Set the weather to ' + m + (S.weather === false ? ' §c(weather disabled in settings)' : '')); },
   spawn: () => { player.pos.set(...player.spawn); player.vel.set(0, 0, 0); chat('§7Teleported to spawn'); },
 };
-// Dev commands are locked until /devmode and the right code (remembered in this browser).
-const FREE_CMDS = new Set(['help', 'devmode', 'seed', 'pos', 'spawn', 'kill', 'clear', 'list', 'tp']);
-let devUnlocked = false, devAsking = false;
-try { devUnlocked = localStorage.getItem('bc-devmode') === '1'; } catch (e) {}
-COMMANDS.devmode = a => {
-  if (devUnlocked) return chat('§aDev mode is already on. All commands are unlocked (/help).');
-  if (a[0]) return devCode(a[0]);
-  devAsking = true; chat('§eEnter the dev code (T to chat):');
-};
-function devCode(code) {
-  devAsking = false;
-  if (String(code).trim().toLowerCase() !== 'rubberduck') return chat('§cWrong code.');
-  devUnlocked = true; try { localStorage.setItem('bc-devmode', '1'); } catch (e) {}
-  chat('§aDev mode on: every command is unlocked. Type /help.');   // local only: there is no server-side limit to lift
-}
 function submitChat(v) {
-  if (devAsking && !v.startsWith('/')) return devCode(v); // the code never goes to chat
   if (v.startsWith('/')) {
     const [cmd, ...args] = v.slice(1).split(/\s+/);
-    if (!devUnlocked && Object.prototype.hasOwnProperty.call(COMMANDS, cmd.toLowerCase()) && !FREE_CMDS.has(cmd.toLowerCase())) chat('§cThat is a dev command. Type /devmode first.');
-    else if (Object.prototype.hasOwnProperty.call(COMMANDS, cmd.toLowerCase())) COMMANDS[cmd.toLowerCase()](args);
+    if (Object.prototype.hasOwnProperty.call(COMMANDS, cmd.toLowerCase())) COMMANDS[cmd.toLowerCase()](args);
     else chat('§cUnknown command. Type /help for help.');
   } else {
     chat(`<${playerName}> ${v}`);

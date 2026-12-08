@@ -311,7 +311,7 @@ function showItemName() {
 }
 
 // ================= MENUS =================
-const menus = ['title', 'newworld', 'pause', 'settings', 'death'];
+const menus = ['title', 'newworld', 'worlds', 'pause', 'journal', 'settings', 'death'];
 let settingsReturn = 'title';
 let menuShownAt = 0;
 function showMenu(id) {
@@ -540,6 +540,8 @@ function buildSettings() {
   slider('Stereo width', 'audioStereo', 0, 1, 0.05, v => Math.round(v * 100) + '%', () => { try { BCAUDIO.setWidth(S.audioStereo); } catch (e) {} });
   slider('Reverb (caves, rooms)', 'audioReverb', 0, 1, 0.05, v => Math.round(v * 100) + '%');
   toggle('3D positional audio (HRTF)', 'audioHrtf');
+  if (typeof OPTIONS !== 'undefined') OPTIONS.build({ head, sub, slider, toggle, select, note });
+  if (typeof KEYBINDS !== 'undefined') { head('Key bindings'); KEYBINDS.rows(row); }
 }
 
 // ================= DYNAMIC RESOLUTION + AUTO QUALITY =================
@@ -548,25 +550,30 @@ function buildSettings() {
 // The title screen and pause menu do not drive adaptation: their frame rate is intentionally limited.
 const PERF = (() => {
   let scale = 1, aqScale = 1, ema = 1000 / 60, t = 0, good = 0, wait = 2, applied = 1, appliedPR = -1;
+  let skip = 0, spiked = false, warm = 0;   // frames to ignore after a resize, lone-spike filter, time since entering a world
   const base = () => Math.min(3, Math.min(devicePixelRatio, 1.5) * (S.ssaa || 1));
   function apply() {
     const want = Math.round(scale * aqScale * 100) / 100;
     const pr = Math.min(3, base() * want);
     if (Math.abs(pr - appliedPR) < 1e-4) return;
-    applied = want; appliedPR = pr; renderer.setPixelRatio(pr);
+    applied = want; appliedPR = pr; renderer.setPixelRatio(pr); skip = 4;
   }
   function reset() { scale = 1; good = 0; wait = 2; t = 0; appliedPR = -1; apply(); }
   function tick(ms) {
-    ema += (Math.min(ms, 250) - ema) * 0.08;
+    // one long frame (loading, a save, a resize) is not a slow GPU; only sustained slowness counts
+    const spike = ms > Math.max(45, ema * 3);
+    if (skip > 0) skip--; else if (!spike || spiked) ema += (Math.min(ms, 250) - ema) * 0.08;
+    spiked = spike;
     if (!S.dynRes) { if (scale !== 1) { scale = 1; apply(); } return; }
-    if (typeof playing !== 'undefined' && !playing) { if (scale !== 1) { scale = 1; apply(); } return; }   // title panorama is capped at 30 fps by design
+    if (typeof playing !== 'undefined' && !playing) { warm = 0; if (scale !== 1) { scale = 1; apply(); } return; }   // title panorama is capped at 30 fps by design
     if (typeof paused !== 'undefined' && paused) return;                                                   // paused redraws at 5 fps by design
+    if (typeof playing !== 'undefined' && playing && warm < 4000) { warm += ms; return; }                   // let a new world settle
     if ((t += ms) < 350) return; t = 0;
     const tms = 1000 / (+S.dynResTarget || 60), min = Math.max(0.5, Math.min(1, +S.dynResMin || 0.65));
     let drop = 0;
     if (ema > tms * 2.2) drop = 0.15; else if (ema > tms * 1.5) drop = 0.10; else if (ema > tms * 1.1) drop = 0.05;
     if (drop > 0 && scale > min) { scale = Math.max(min, scale - drop); if (good > 0) wait = Math.min(16, wait * 2); good = 0; apply(); }
-    else if (ema < tms * 1.04 && scale < 1) { if ((good += 0.5) >= wait) { scale = Math.min(1, scale + 0.05); good = 0; apply(); } }
+    else if (ema < tms * 1.04 && scale < 1) { if ((good += 0.5) >= wait) { scale = ema < tms * 0.7 ? 1 : Math.min(1, scale + 0.1); good = 0; apply(); } }
     else good = 0;
   }
   return { tick, reset, apply, setAq(v) { aqScale = v; apply(); }, get scale() { return applied; }, get ms() { return ema; } };

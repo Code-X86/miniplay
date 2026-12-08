@@ -323,6 +323,90 @@ for (let f = 0; f < 4; f++) {
   });
   CHEST_OF[f] = BL[key];
 }
+// ---- round 10: the extended block set (append only: ids continue after everything above, so saves are unaffected) ----
+const EXT_START = B.length;
+const EXT_COLORS = Object.keys(DYE_NAMES);
+const EXT_GLOW = { white: [1, 0.96, 0.9], orange: [1, 0.55, 0.12], magenta: [0.95, 0.35, 0.9], light_blue: [0.35, 0.75, 1], yellow: [1, 0.85, 0.2], lime: [0.5, 0.95, 0.2], pink: [1, 0.55, 0.72],
+  gray: [0.5, 0.55, 0.6], light_gray: [0.75, 0.75, 0.72], cyan: [0.15, 0.85, 0.9], purple: [0.65, 0.25, 0.95], blue: [0.28, 0.35, 1], brown: [0.75, 0.46, 0.24], green: [0.3, 0.75, 0.2], red: [1, 0.2, 0.16], black: [0.35, 0.25, 0.55] };
+const extName = key => key.split('_').map(w => w[0].toUpperCase() + w.slice(1)).join(' ');
+const add = (key, n, tex, o) => { if (BL[key] === undefined) blk(key, n, Array.isArray(tex) ? tex : [tex, tex, tex], o); };
+const STONEY = { h: 1.5, tool: 'pickaxe', tier: 1 }, WOODY = { h: 2, tool: 'axe', fuel: 15 };
+
+for (const c of EXT_COLORS) {
+  const N = DYE_NAMES[c];
+  add('glass_' + c, N + ' Stained Glass', 'glass_' + c, { h: 0.3, transp: 1, drop: null });
+  add('glass_pane_' + c, N + ' Stained Glass Pane', 'glass_' + c, { h: 0.3, drop: null, shape: 'box', conn: 3,
+    post: [bx16(7, 0, 7, 9, 16, 9)], arms: [[bx16(0, 0, 7, 7, 16, 9)], [bx16(9, 0, 7, 16, 16, 9)], [bx16(7, 0, 0, 9, 16, 7)], [bx16(7, 0, 9, 9, 16, 16)]] });
+  add('lamp_' + c, N + ' Lamp', 'lamp_' + c, { h: 0.5, light: 15, glow: EXT_GLOW[c] });
+  add('bricks_' + c, N + ' Bricks', 'bricks_' + c, STONEY);
+  add('terracotta_' + c, N + ' Terracotta', 'terracotta_' + c, STONEY);
+  add('glazed_' + c, N + ' Glazed Terracotta', 'glazed_' + c, STONEY);
+  const wool = c === 'white' ? 'wool' : 'wool_' + c;
+  add('carpet_' + c, N + ' Carpet', wool, { h: 0.1, fuel: 3, shape: 'box', boxes: [bx16(0, 0, 0, 16, 1, 16)] });
+}
+
+const EXT_WOODS = ['jungle', 'acacia', 'mangrove', 'bamboo', 'crimson', 'warped'];
+for (const k of EXT_WOODS) add(k + '_planks', extName(k) + ' Planks', k + '_planks', WOODY);
+for (const k of ['jungle', 'acacia', 'mangrove', 'bamboo']) {
+  const noun = k === 'bamboo' ? 'Block' : 'Log';
+  add(k + '_log', extName(k) + ' ' + noun, [k + '_top', k + '_log', k + '_top'], WOODY);
+  add('stripped_' + k + '_log', 'Stripped ' + extName(k) + ' ' + noun, [k + '_top', 'stripped_' + k, k + '_top'], WOODY);
+}
+add('stripped_dark_oak_log', 'Stripped Dark Oak Log', ['dark_oak_top', 'stripped_dark_oak', 'dark_oak_top'], WOODY);
+for (const k of ['jungle', 'acacia', 'mangrove', 'azalea', 'flowering_azalea', 'autumn']) add(k + '_leaves', extName(k) + ' Leaves', k + '_leaves', { h: 0.2, transp: 1, leaves: 1, notint: 1, drop: null });
+
+for (const k of ['deepslate', 'cobbled_deepslate', 'polished_deepslate', 'deepslate_bricks', 'deepslate_tiles', 'chiseled_deepslate', 'tuff', 'polished_tuff', 'tuff_bricks', 'packed_mud', 'mud_bricks',
+  'smooth_basalt', 'polished_basalt', 'blackstone_bricks', 'gilded_blackstone', 'smooth_quartz', 'quartz_bricks', 'red_nether_bricks', 'cracked_nether_bricks', 'cut_sandstone', 'cut_red_sandstone',
+  'marble', 'black_marble', 'green_marble', 'marble_bricks', 'limestone', 'limestone_bricks', 'slate', 'paving', 'amethyst_bricks', 'obsidian_bricks', 'ice_bricks', 'snow_bricks',
+  'red_shingles', 'blue_shingles', 'green_shingles', 'black_shingles', 'brown_shingles', 'checker_tiles', 'red_checker_tiles', 'blue_checker_tiles', 'green_checker_tiles',
+  'cut_copper', 'cut_exposed_copper', 'cut_weathered_copper', 'cut_oxidized_copper']) add(k, extName(k), k, STONEY);
+add('mud', 'Mud', 'mud', { h: 0.5, tool: 'shovel' });
+for (const [k, N] of [['lapis_block', 'Block of Lapis'], ['redstone_block', 'Block of Redstone'], ['netherite_block', 'Block of Netherite'], ['raw_iron_block', 'Block of Raw Iron'], ['raw_gold_block', 'Block of Raw Gold'],
+  ['raw_copper_block', 'Block of Raw Copper'], ['steel_block', 'Block of Steel'], ['bronze_block', 'Block of Bronze'], ['silver_block', 'Block of Silver'], ['ruby_block', 'Block of Ruby'], ['sapphire_block', 'Block of Sapphire'], ['topaz_block', 'Block of Topaz']]) {
+  add(k, N, k, { h: 4, tool: 'pickaxe', tier: 2 });
+}
+for (const k of ['sponge', 'wet_sponge', 'honey_block', 'slime_block', 'dried_kelp_block', 'thatch']) add(k, extName(k), k, { h: 0.6, fuel: k === 'thatch' || k === 'dried_kelp_block' ? 20 : 0 });
+add('honeycomb_block', 'Honeycomb Block', 'honeycomb_block', { h: 0.6 });
+add('bone_block', 'Bone Block', ['bone_block_top', 'bone_block_side', 'bone_block_top'], STONEY);
+add('target_block', 'Target', 'target_block', { h: 0.5 });
+add('barrel', 'Barrel', ['barrel_top', 'barrel_side', 'barrel_top'], WOODY);
+add('crate', 'Wooden Crate', 'crate', WOODY);
+add('note_block', 'Note Block', 'note_block', WOODY);
+add('paper_lantern', 'Paper Lantern', 'paper_lantern', { h: 0.3, light: 14, glow: [1, 0.55, 0.25] });
+add('crystal_lamp', 'Crystal Lamp', 'crystal_lamp', { h: 0.5, light: 15, glow: [0.6, 0.85, 1] });
+add('moon_lamp', 'Moon Lamp', 'moon_lamp', { h: 0.5, light: 12, glow: [0.85, 0.88, 0.8] });
+add('circuit_block', 'Circuit Block', 'circuit_block', { h: 2, tool: 'pickaxe', tier: 1, light: 6, glow: [0.35, 0.95, 0.7] });
+add('rainbow_block', 'Rainbow Block', 'rainbow_block', { h: 0.8 });
+add('galaxy_block', 'Galaxy Block', 'galaxy_block', { h: 2, tool: 'pickaxe', tier: 1, light: 7, glow: [0.6, 0.35, 0.9] });
+
+// slabs, stairs, walls and fences for old and new materials
+const EXT_PLANKS = ['spruce', 'birch', 'cherry', 'dark_oak', ...EXT_WOODS].map(k => [k, extName(k), k + '_planks']);
+const EXT_MASONRY = ['cobbled_deepslate', 'polished_deepslate', 'deepslate_bricks', 'deepslate_tiles', 'tuff', 'tuff_bricks', 'mud_bricks', 'blackstone_bricks', 'polished_blackstone', 'smooth_quartz', 'quartz_bricks',
+  'red_sandstone', 'nether_bricks', 'red_nether_bricks', 'prismarine', 'prismarine_bricks', 'dark_prismarine', 'purpur_block', 'end_stone_bricks', 'mossy_cobble', 'mossy_stone_bricks', 'andesite', 'diorite', 'granite',
+  'marble', 'black_marble', 'marble_bricks', 'limestone_bricks', 'slate', 'red_shingles', 'blue_shingles', 'green_shingles', 'black_shingles', 'brown_shingles']
+  .map(k => [k.replace(/_block$/, '').replace(/bricks$/, 'brick').replace(/tiles$/, 'tile').replace(/shingles$/, 'shingle'), B[BL[k]].n.replace(/Bricks$/, 'Brick').replace(/Tiles$/, 'Tile').replace(/Shingles$/, 'Shingle').replace(/ Block$/, ''), k]);
+for (const [k, N, base] of [...EXT_PLANKS, ...EXT_MASONRY]) {
+  const bt = B[BL[base]].t, slab = k + '_slab';
+  if (BL[slab] !== undefined) continue;
+  blk(slab, N + ' Slab', bt, shp(base, { shape: 'box', boxes: [bx16(0, 0, 0, 16, 8, 16)], slab: 0, full: BL[base], roof: 1, drop: slab }));
+  blk(slab + '_top', N + ' Slab', bt, shp(base, { shape: 'box', boxes: [bx16(0, 8, 0, 16, 16, 16)], slab: 1, full: BL[base], roof: 1, hidden: 1, drop: slab }));
+  blk(k + '_double_slab', 'Double ' + N + ' Slab', bt, shp(base, { hidden: 1, dslab: BL[slab], drop: () => [slab, 2] }));
+  const dbl = B[BL[k + '_double_slab']]; B[BL[slab]].dfull = B[BL[slab + '_top']].dfull = dbl.id; dbl.item = BL[slab];
+  for (let up = 0; up < 2; up++) for (let f = 0; f < 4; f++) {
+    const key = k + '_stairs' + (f || up ? '_' + f + (up ? 'u' : '') : '');
+    const boxes = up ? [bx16(0, 8, 0, 16, 16, 16), halfBox(f, 0, 8)] : [bx16(0, 0, 0, 16, 8, 16), halfBox(f, 8, 16)];
+    blk(key, N + ' Stairs', bt, shp(base, { shape: 'box', boxes, stairs: { f, up, fam: k + '_stairs' }, roof: 1, hidden: f || up ? 1 : 0, drop: k + '_stairs' }));
+  }
+}
+for (const [k, N, base] of [['stone_brick', 'Stone Brick', 'stone_bricks'], ['brick', 'Brick', 'bricks'], ['sandstone', 'Sandstone', 'sandstone'], ['mossy_cobble', 'Mossy Cobblestone', 'mossy_cobble'], ...EXT_MASONRY]) {
+  const w = B[BL.cobble_wall];
+  add(k + '_wall', N + ' Wall', B[BL[base]].t, shp(base, { shape: 'box', conn: 2, post: w.post, arms: w.arms, cpost: w.cpost }));
+  if (B[BL[k + '_wall']] && !B[BL[k + '_wall']].carms) B[BL[k + '_wall']].carms = w.carms;
+}
+for (const [k, N, base] of EXT_PLANKS) {
+  const f = B[BL.oak_fence];
+  add(k + '_fence', N + ' Fence', B[BL[base]].t, { h: 2, tool: 'axe', fuel: 15, shape: 'box', conn: 1, post: f.post, arms: f.arms, cpost: f.cpost, carms: f.carms });
+}
 if (B.length > 4096) throw new Error('block ids must stay < 4096');
 for (const d of B) if (d) {
   d.solid = !d.liquid && d.shape === 'cube';
@@ -625,4 +709,35 @@ function matchRecipe(grid, w) {
     }
   }
   return null;
+}
+
+// ---- recipes for the extended block set ----
+{
+  const first = RECIPES.length;
+  const extPlanks = EXT_WOODS.map(k => BL[k + '_planks']);
+  for (const r of RECIPES) {   // new planks work wherever any plank does (sticks, tables, boats...)
+    const lists = r.keys ? Object.values(r.keys) : r.shapeless || [];
+    for (const list of lists) if (list.includes(BL.planks) && list.includes(BL.spruce_planks)) list.push(...extPlanks.filter(id => !list.includes(id)));
+  }
+  for (const k of ['jungle', 'acacia', 'mangrove', 'bamboo']) for (const log of [k + '_log', 'stripped_' + k + '_log']) shapeless([log], k + '_planks', 4);
+  shapeless(['crimson_stem'], 'crimson_planks', 4); shapeless(['warped_stem'], 'warped_planks', 4); shapeless(['stripped_dark_oak_log'], 'dark_oak_planks', 4);
+  for (const c of EXT_COLORS) {
+    const wool = c === 'white' ? 'wool' : 'wool_' + c;
+    shaped(['GGG', 'GWG', 'GGG'], { G: 'glass', W: wool }, 'glass_' + c, 8);
+    shaped(['GGG', 'GGG'], { G: 'glass_' + c }, 'glass_pane_' + c, 16);
+    shaped(['.G.', 'GLG', '.G.'], { G: 'glass_' + c, L: 'glowstone' }, 'lamp_' + c, 4);
+    shaped(['BBB', 'BWB', 'BBB'], { B: 'bricks', W: wool }, 'bricks_' + c, 8);
+    shaped(['WW'], { W: wool }, 'carpet_' + c, 3);
+  }
+  for (const [from, to] of [['deepslate', 'polished_deepslate'], ['polished_deepslate', 'deepslate_bricks'], ['deepslate_bricks', 'deepslate_tiles'], ['tuff', 'polished_tuff'], ['polished_tuff', 'tuff_bricks'], ['packed_mud', 'mud_bricks'],
+    ['marble', 'marble_bricks'], ['limestone', 'limestone_bricks'], ['quartz_block', 'quartz_bricks'], ['basalt', 'polished_basalt'], ['sandstone', 'cut_sandstone'], ['red_sandstone', 'cut_red_sandstone'],
+    ['polished_blackstone', 'blackstone_bricks'], ['copper_block', 'cut_copper'], ['obsidian', 'obsidian_bricks'], ['packed_ice', 'ice_bricks'], ['amethyst_block', 'amethyst_bricks'], ['snow', 'snow_bricks']]) shaped(['XX', 'XX'], { X: from }, to, 4);
+  for (const d of B) if (d && d.id >= EXT_START - 0) {
+    if (d.slab === 0) shaped(['XXX'], { X: d.full }, d.key, 6);
+    if (d.stairs && !d.hidden) { const full = BL[d.key.replace(/_stairs$/, '') + '_slab']; if (full) shaped(['X..', 'XX.', 'XXX'], { X: B[full].full }, d.key, 4); }
+    if (d.conn === 2) { const base = B.findIndex(b => b && b.shape === 'cube' && b.t === d.t); if (base > 0) shaped(['XXX', 'XXX'], { X: base }, d.key, 6); }
+    if (d.conn === 1) { const k = d.key.replace(/_fence$/, '') + '_planks'; if (BL[k]) shaped(['PSP', 'PSP'], { P: k, S: 'stick' }, d.key, 3); }
+  }
+  // specific families go first, so acacia planks make acacia stairs rather than matching the any-plank oak recipe
+  RECIPES.unshift(...RECIPES.splice(first));
 }

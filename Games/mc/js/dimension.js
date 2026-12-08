@@ -387,7 +387,7 @@ function collapse(x, y, z, pred) {
       const cells = floodBlocks(x + dx, y + dy, z + dz, pred);
       for (const [a, b, c] of cells) setBlock(a, b, c, 0, true);
       remeshAround(cells);
-      if (cells.length && typeof snd === 'function') snd(500, 0.3, 0.4);
+      if (cells.length && typeof snd === 'function') sndc('place_hard', 500, 0.3, 0.4);
     }
   } finally { dimCollapsing = false; }
 }
@@ -402,7 +402,7 @@ function tryEndPortal(x, y, z) {
     if (cells.length !== 9) continue;
     for (const [a, b, c] of cells) setBlock(a, b, c, BL.end_portal, true);
     remeshAround(cells);
-    chat('§5The End portal opens...'); if (typeof snd === 'function') snd(150, 1.2, 0.8);
+    chat('§5The End portal opens...'); if (typeof snd === 'function') sndc('end_portal', 150, 1.2, 0.8);
     return true;
   }
   return false;
@@ -421,12 +421,12 @@ useItem = function () {
     if (h) {
       const hb = B[h.id], x = hb && hb.replace ? h.x : h.x + h.face[0], y = hb && hb.replace ? h.y : h.y + h.face[1], z = hb && hb.replace ? h.z : h.z + h.face[2];
       if (tryIgnitePortal(x, y, z)) {
-        swingT = 1; if (typeof snd === 'function') snd(900, 0.25, 0.5);
+        swingT = 1; if (typeof snd === 'function') sndc('place_metal', 900, 0.25, 0.5);
         if (s.id === ITN.flint_and_steel) damageHeld();
         chat('§5The portal flickers to life');
         return;
       }
-      if (s.id === ITN.flint_and_steel) { swingT = 1; if (typeof snd === 'function') snd(2500, 0.08, 0.3); return; }
+      if (s.id === ITN.flint_and_steel) { swingT = 1; if (typeof snd === 'function') sndc('flint', 2500, 0.08, 0.3); return; }
     }
   }
   return _dimUseItem.apply(this, arguments);

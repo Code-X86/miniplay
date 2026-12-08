@@ -238,6 +238,45 @@
     #stats{width:min(452px,96vw)}
   }
   @media (max-width:480px){ #hotbar .slot{width:36px;height:36px} #hotbar .slot img{width:26px;height:26px} #stats{width:344px} #xpwrap{width:344px} #hearts img,#food img{width:14px;height:14px} }
+  .cchips{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:6px}
+  .cchips .tbtn.on{background:#5a64a8}
+  #debughud{display:none;position:fixed;left:10px;top:70px;z-index:3;white-space:pre;padding:6px 10px;background:rgba(0,0,0,.6);color:#7dffcf;font:13px 'Courier New',monospace;pointer-events:none}
+  #debuglines{position:fixed;left:0;top:0;width:100%;height:100%;pointer-events:none;z-index:1}
+  /* subtitles */
+  #captions{position:fixed;right:12px;bottom:90px;z-index:4;display:flex;flex-direction:column;align-items:flex-end;gap:3px;pointer-events:none}
+  #captions div{padding:3px 9px;background:rgba(0,0,0,.6);color:#fff;font:13px 'Courier New',monospace}
+  /* enchanting, boss bar */
+  .slot{position:relative}
+  .glint{position:absolute;inset:2px;pointer-events:none;background:linear-gradient(115deg,transparent 35%,rgba(190,120,255,.55) 50%,transparent 65%) 0 0/250% 100%;animation:glint 1.8s linear infinite;mix-blend-mode:screen}
+  @keyframes glint{from{background-position:150% 0}to{background-position:-100% 0}}
+  .tneed{color:#bbb;font-size:12px}
+  #bossbar{display:none;position:fixed;top:14px;left:50%;transform:translateX(-50%);width:min(420px,70vw);z-index:3;text-align:center;color:#fff;font:bold 14px 'Courier New',monospace;text-shadow:2px 2px #000;pointer-events:none}
+  #bossbar div{height:10px;margin-top:4px;background:#2a0f33;border:2px solid #000}
+  #bossbar i{display:block;height:100%;background:linear-gradient(#e070ff,#8a2bb8)}
+  /* advancements, waypoints */
+  #journalbox{width:min(560px,92vw);max-height:56vh;overflow-y:auto;margin-bottom:10px}
+  .wrow.got{border-color:#c9a227}
+  .wrow.got b{color:#ffd24a}
+  #advpop{position:fixed;top:64px;right:12px;z-index:30;display:flex;flex-direction:column;gap:8px;pointer-events:none}
+  .adv{display:flex;flex-direction:column;padding:10px 14px;background:rgba(20,20,20,.9);border:2px solid #c9a227;color:#fff;font:14px 'Courier New',monospace;animation:advIn .35s ease-out both}
+  .adv b{color:#ffd24a}
+  @keyframes advIn{from{transform:translateX(40px);opacity:0}}
+  #waylayer{position:fixed;inset:0;pointer-events:none;z-index:2;overflow:hidden}
+  .waylabel{position:absolute;left:0;top:0;white-space:nowrap;padding:2px 7px;background:rgba(0,0,0,.55);border-bottom:2px solid;color:#fff;font:12px 'Courier New',monospace}
+  /* worlds, trading, key bindings */
+  #worldlist{width:min(640px,92vw);max-height:48vh;overflow-y:auto;margin-bottom:10px}
+  .wrow,.trow{display:flex;align-items:center;gap:8px;padding:8px 10px;margin:4px 0;background:rgba(0,0,0,.55);border:2px solid #555;color:#fff;font:14px 'Courier New',monospace}
+  .winfo{flex:1;min-width:0;display:flex;flex-direction:column;text-align:left}
+  .winfo b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .winfo span{color:#aaa;font-size:12px}
+  .wempty{color:#ccc;text-align:center;padding:18px;font:14px 'Courier New',monospace}
+  .tbtn{font:bold 13px 'Courier New',monospace;padding:5px 10px;background:#6b6b6b;color:#fff;border:2px solid;border-color:#aaa #333 #333 #aaa;cursor:pointer}
+  .tbtn:hover:not(:disabled){background:#7d86b8}
+  .tbtn:disabled{opacity:.45;cursor:default}
+  .panel.trade{width:min(600px,94vw)}
+  .tside{flex:1;display:flex;align-items:center;gap:8px;min-width:0}
+  .tside img{width:32px;height:32px;image-rendering:pixelated}
+  .tarrow{font-size:18px;color:#ddd}
 </style>
 </head>
 <body>
@@ -266,6 +305,7 @@
   </div>
   <button class="btn" id="continue">Continue World</button>
   <button class="btn" id="newbtn">New World</button>
+  <button class="btn" id="worldsbtn">Worlds...</button>
   <button class="btn" id="titlesettings">Options...</button>
   <div class="help">
     WASD move · Mouse look · Space jump/swim · Shift sneak · R or double-tap W sprint<br>
@@ -276,16 +316,31 @@
 </div>
 <div class="menu" id="newworld">
   <h2>Create New World</h2>
+  <div class="field">World Name<input id="worldname" maxlength="32" autocomplete="off"></div>
   <div class="field">Seed (leave blank for random)<input id="seed" onkeydown="event.stopPropagation()"></div>
   <div class="field">Game Mode<select id="mode"><option value="survival">Survival</option><option value="creative">Creative</option></select></div>
   <button class="btn" id="create">Create New World</button>
   <button class="btn" id="cancelnew">Cancel</button>
 </div>
+<div class="menu" id="worlds">
+  <h2>Worlds</h2>
+  <div id="worldlist"></div>
+  <button class="btn" id="worldimport">Import World...</button>
+  <button class="btn" id="worldsback">Back</button>
+  <input type="file" id="worldfile" accept=".json,application/json" hidden>
+</div>
 <div class="menu" id="pause">
   <h2>Game Menu</h2>
   <button class="btn" id="resume">Back to Game</button>
+  <button class="btn" id="advbtn">Advancements</button>
+  <button class="btn" id="waybtn">Waypoints</button>
   <button class="btn" id="pausesettings">Options...</button>
   <button class="btn" id="quit">Save and Quit to Title</button>
+</div>
+<div class="menu" id="journal">
+  <h2 id="journaltitle">Advancements</h2>
+  <div id="journalbox"></div>
+  <button class="btn" id="journalback">Back</button>
 </div>
 <div class="menu" id="settings">
   <h2>Options</h2>
@@ -302,24 +357,40 @@
 <script src="vendor/three.min.js"></script>
 <script src="js/noise.js?v=20261126d"></script>
 <script src="js/textures.js?v=20261201b"></script>
-<script src="js/data.js?v=20261201c"></script>
-<script src="js/world.js?v=20261206a"></script>
-<script src="js/meshcore.js?v=20261201c"></script>
-<script src="js/mesher.js?v=20261206a"></script>
+<script src="js/blocktex.js?v=20261207t"></script>
+<script src="js/data.js?v=20261207u"></script>
+<script src="js/world.js?v=20261207a"></script>
+<script src="js/meshcore.js?v=20261207t"></script>
+<script src="js/mesher.js?v=20261207u"></script>
 <script src="js/fx.js?v=20261206a"></script>
 <script src="js/sky.js?v=20261126f"></script>
-<script src="js/weather.js?v=20261206a"></script>
+<script src="js/weather.js?v=20261207s"></script>
 <script src="js/soundassets.js?v=20261128a"></script>
-<script src="js/audio.js?v=20261128h"></script>
+<script src="js/audio.js?v=20261207h"></script>
 <script src="js/ambient.js?v=20261130b"></script>
-<script src="js/entities.js?v=20261206a"></script>
-<script src="js/inventory.js?v=20261201c"></script>
-<script src="js/player.js?v=20261206a"></script>
-<script src="js/ui.js?v=20261206a"></script>
-<script src="js/main.js?v=20261206a"></script>
-<script src="js/dimension.js?v=20261206a"></script>
-<script src="js/decor.js?v=20261206a"></script>
-<script src="js/farming.js?v=20261201a"></script>
-<script src="js/commands.js?v=20261206a"></script>
+<script src="js/entities.js?v=20261207s"></script>
+<script src="js/inventory.js?v=20261207v"></script>
+<script src="js/player.js?v=20261207s"></script>
+<script src="js/ui.js?v=20261207s"></script>
+<script src="js/main.js?v=20261207h"></script>
+<script src="js/dimension.js?v=20261207s"></script>
+<script src="js/decor.js?v=20261207s"></script>
+<script src="js/farming.js?v=20261207s"></script>
+<script src="js/commands.js?v=20261207v"></script>
+<script src="js/villages.js?v=20261207s"></script>
+<script src="js/juice.js?v=20261207h"></script>
+<script src="js/keybinds.js?v=20261207b"></script>
+<script src="js/worlds.js?v=20261207a"></script>
+<script src="js/creatures.js?v=20261207b"></script>
+<script src="js/enchant.js?v=20261207s"></script>
+<script src="js/horses.js?v=20261207s"></script>
+<script src="js/boats.js?v=20261207s"></script>
+<script src="js/dragon.js?v=20261207s"></script>
+<script src="js/adventure.js?v=20261207s"></script>
+<script src="js/debug.js?v=20261207w"></script>
+<script src="js/sfx.js?v=20261207s"></script>
+<script src="js/soundscape.js?v=20261207s"></script>
+<script src="js/options.js?v=20261207h"></script>
+<script src="js/journal.js?v=20261207s"></script>
 </body>
 </html>
