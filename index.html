@@ -8,7 +8,7 @@
 <meta name="color-scheme" content="dark light">
 <meta name="theme-color" content="#07090c">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="styles.css?v=202612080017">
+<link rel="stylesheet" href="styles.css?v=202612080600">
 <script>
   // Skip the intro when the visitor asked for reduced motion. Runs before the first paint.
   if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
@@ -78,6 +78,7 @@
       </label>
       <div class="views" role="group" aria-label="Show">
         <button class="chip is-active" id="viewAll" type="button" data-view="all" aria-pressed="true">All games</button>
+        <button class="chip" id="viewMade" type="button" data-view="made" aria-pressed="false">MiniPlay Games</button>
         <button class="chip" id="viewFavorites" type="button" data-view="favorites" aria-pressed="false">Favorites</button>
       </div>
     </div>
@@ -126,7 +127,7 @@
 <script src="config.js?v=202612080017"></script>
 <script src="games.js?v=202612080017"></script>
 <script src="intro.js?v=202612080500"></script>
-<script src="app.js?v=202612080017"></script>
+<script src="app.js?v=202612080600"></script>
 <script src="background.js?v=202612080017"></script>
 </body>
 </html>

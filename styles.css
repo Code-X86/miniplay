@@ -467,6 +467,8 @@ html.intro-lock { overflow: hidden; }
   backdrop-filter: blur(6px);
 }
 
+.badge-made { background: #b8ff3d; color: #0a1000; }
+
 .favorite {
   position: absolute;
   right: 10px;

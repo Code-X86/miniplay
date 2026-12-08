@@ -15,12 +15,20 @@
   };
   var CATEGORY_ORDER = ['action', 'arcade', 'platformer', 'puzzle', 'strategy', 'card', 'board', 'racing', 'sports', 'idle', 'sandbox', 'tool'];
 
+  // Games made by MiniPlay, by catalog id.
+  var MINIPLAY_MADE = new Set([
+    'blockcraft', 'breakout', 'mem-chimp', 'color-recall', 'counterfeit-tycoon', 'counterfeit-tycoon-2', 'cursed-clash',
+    'grid-recall', 'mem-numbers', 'mem-pairs', 'plinko', 'pong', 'mem-sequence', 'shardwalk', 'snake', 'space-invaders',
+    'space-waves', 'tic-tac-toe', 'tower-defense',
+  ]);
+
   var grid = document.getElementById('grid');
   var count = document.getElementById('count');
   var empty = document.getElementById('empty');
   var search = document.getElementById('search');
   var categories = document.getElementById('categories');
   var viewAll = document.getElementById('viewAll');
+  var viewMade = document.getElementById('viewMade');
   var viewFavorites = document.getElementById('viewFavorites');
   var themeToggle = document.getElementById('themeToggle');
   var player = document.getElementById('player');
@@ -157,6 +165,10 @@
       badge = document.createElement('span');
       badge.className = 'badge';
       badge.textContent = 'App';
+    } else if (MINIPLAY_MADE.has(game.id)) {
+      badge = document.createElement('span');
+      badge.className = 'badge badge-made';
+      badge.textContent = 'MiniPlay';
     }
 
     var favorite = document.createElement('button');
@@ -277,11 +289,11 @@
 
   function setView(next) {
     view = next;
-    var all = view === 'all';
-    viewAll.classList.toggle('is-active', all);
-    viewFavorites.classList.toggle('is-active', !all);
-    viewAll.setAttribute('aria-pressed', String(all));
-    viewFavorites.setAttribute('aria-pressed', String(!all));
+    [['all', viewAll], ['made', viewMade], ['favorites', viewFavorites]].forEach(function (item) {
+      var active = item[0] === view;
+      item[1].classList.toggle('is-active', active);
+      item[1].setAttribute('aria-pressed', String(active));
+    });
     applyFilters();
   }
 
@@ -293,7 +305,7 @@
       var id = card.dataset.id;
       var game = games.find(function (item) { return item.id === id; });
       if (!game) return;
-      var ok = view === 'favorites' ? favorites.has(id) : true;
+      var ok = view === 'favorites' ? favorites.has(id) : view === 'made' ? MINIPLAY_MADE.has(id) : true;
       if (ok && category !== 'all') ok = (game.categories || []).indexOf(category) !== -1;
       if (ok && term) ok = card.dataset.search.indexOf(term) !== -1;
       card.hidden = !ok;
@@ -414,6 +426,7 @@
     setTheme(document.documentElement.getAttribute('data-theme') === 'light' ? 'dark' : 'light');
   });
   viewAll.addEventListener('click', function () { setView('all'); });
+  viewMade.addEventListener('click', function () { setView('made'); });
   viewFavorites.addEventListener('click', function () { setView('favorites'); });
   search.addEventListener('input', applyFilters);
   search.addEventListener('keydown', function (event) {
