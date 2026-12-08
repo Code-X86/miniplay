@@ -1,0 +1,76 @@
+import{THREE, createEngine, createLoop, createRoom, createControls, createTargets, createHud, createMatch, createCountdown, killfx}from './core/index.js'
+
+const MODE='sixshot'
+const DURATION = 60
+
+const MODE_CFG = {
+  cols: 7,
+  rows: 3,
+  count: 6,
+  radius: 0.18,
+  spacing: 2.2,
+  centerY: 6.2,
+  z: -7.5
+}
+
+const hud = createHud()
+const {renderer, cam, canvas} = createEngine();
+
+const scene = new THREE.Scene()
+createRoom(scene, cam)
+
+let score = 0, shotsFired = 0, shotsHit = 0
+
+const targets = createTargets({
+  scene,
+  ...MODE_CFG,
+  onHit(){
+    killfx()
+  }
+})
+
+const match = createMatch({ mode: MODE, duration: DURATION, hud,
+    getResults(){
+        return { score, accuracy: Math.round((shotsHit/(shotsFired || 1))*100) }
+    }
+})
+
+const countdown = createCountdown({
+  hud,
+  seconds: 3,
+  onDone(){
+    if(match.isOver()) return
+    if(match.isPaused()) match.resume()
+    else match.start()
+  }
+})
+
+const controls = createControls({
+  canvas, cam, hud,
+  onlock(){
+    countdown.begin()
+  },
+  onpause(){
+    match.pause()
+  },
+  onshoot(){
+    if(match.isOver()) return;
+    if(!match.isRunning()) return
+
+    shotsFired++
+    if(targets.shoot(controls.aim(targets.meshes))) shotsHit++
+    score = shotsHit
+
+    hud.setScore(score);
+    hud.setAccuracy(Math.round((shotsHit / shotsFired)*100))
+  }
+})
+
+const loop = createLoop({ renderer, scene, cam, hud,
+    onFrame(delta){
+        countdown.update(delta)
+        targets.update(delta)
+    }
+})
+
+loop.start()

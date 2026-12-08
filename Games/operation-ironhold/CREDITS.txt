@@ -1,0 +1,9 @@
+Operation Ironhold
+Author: StarKnightt
+Source: https://github.com/StarKnightt/operation-ironhold (downloaded 2026-12-08)
+License: MIT (full text in LICENSE)
+
+Modifications for Mini Play:
+- Three.js r128 is bundled instead of loaded from a CDN; removed links to the original website; added a preview screenshot.
+
+Includes three.js (MIT).

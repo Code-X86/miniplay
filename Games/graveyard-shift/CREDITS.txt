@@ -1,0 +1,9 @@
+Graveyard Shift
+Author: ethanplusai
+Source: https://github.com/ethanplusai/zombies (downloaded 2026-12-08)
+License: MIT (full text in LICENSE)
+
+Modifications for Mini Play:
+- Bundled from source with online features and Google Fonts switched off; removed the share button and links to the developer website and social account; added a preview screenshot.
+
+Includes three.js (MIT).

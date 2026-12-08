@@ -16,6 +16,21 @@ window.MINIPLAY_GAMES = [
     "cacheBust": null
   },
   {
+    "id": "aim-trainer",
+    "title": "3D Aim Trainer",
+    "detail": "Six drills for flicking and tracking",
+    "categories": [
+      "action"
+    ],
+    "type": "game",
+    "dir": "aim-trainer",
+    "entry": "index.html",
+    "accent": "#ff8a65",
+    "preview": "Games/aim-trainer/preview.png",
+    "heavy": false,
+    "cacheBust": null
+  },
+  {
     "id": "404-rally",
     "title": "404 Rally",
     "detail": "Top-down 3D rally racing",
@@ -488,6 +503,21 @@ window.MINIPLAY_GAMES = [
     "cacheBust": null
   },
   {
+    "id": "graveyard-shift",
+    "title": "Graveyard Shift",
+    "detail": "Round-based zombie survival shooter",
+    "categories": [
+      "action"
+    ],
+    "type": "game",
+    "dir": "graveyard-shift",
+    "entry": "index.html",
+    "accent": "#f4a93a",
+    "preview": "Games/graveyard-shift/preview.png",
+    "heavy": false,
+    "cacheBust": null
+  },
+  {
     "id": "grid-recall",
     "title": "Grid Recall",
     "detail": "Memorize the lit tiles, then tap them all",
@@ -675,6 +705,21 @@ window.MINIPLAY_GAMES = [
     "cacheBust": null
   },
   {
+    "id": "nemesis",
+    "title": "Nemesis",
+    "detail": "Retro arena FPS against red cube bots",
+    "categories": [
+      "action"
+    ],
+    "type": "game",
+    "dir": "nemesis",
+    "entry": "index.html",
+    "accent": "#e23b3b",
+    "preview": "Games/nemesis/preview.png",
+    "heavy": false,
+    "cacheBust": null
+  },
+  {
     "id": "nonogram",
     "title": "Nonogram",
     "detail": "Reveal the picture from number clues",
@@ -686,6 +731,21 @@ window.MINIPLAY_GAMES = [
     "entry": "index.html",
     "accent": "#6ee7b7",
     "preview": "Games/nonogram/preview.png",
+    "heavy": false,
+    "cacheBust": null
+  },
+  {
+    "id": "nova-lancer",
+    "title": "Nova Lancer",
+    "detail": "3D space rail shooter",
+    "categories": [
+      "action"
+    ],
+    "type": "game",
+    "dir": "nova-lancer",
+    "entry": "index.html",
+    "accent": "#4fc3ff",
+    "preview": "Games/nova-lancer/preview.png",
     "heavy": false,
     "cacheBust": null
   },
@@ -717,6 +777,21 @@ window.MINIPLAY_GAMES = [
     "entry": "index.html",
     "accent": "#bdbdbd",
     "preview": "Games/onoff/preview.png",
+    "heavy": false,
+    "cacheBust": null
+  },
+  {
+    "id": "operation-ironhold",
+    "title": "Operation Ironhold",
+    "detail": "Military FPS with four weapons",
+    "categories": [
+      "action"
+    ],
+    "type": "game",
+    "dir": "operation-ironhold",
+    "entry": "index.html",
+    "accent": "#8a9a5b",
+    "preview": "Games/operation-ironhold/preview.png",
     "heavy": false,
     "cacheBust": null
   },
@@ -1358,6 +1433,21 @@ window.MINIPLAY_GAMES = [
     "entry": "index.html",
     "accent": "#ff9900",
     "preview": "Games/underrun/preview.png",
+    "heavy": false,
+    "cacheBust": null
+  },
+  {
+    "id": "webgl-shooter",
+    "title": "WebGL Shooter",
+    "detail": "Defend a planet from alien waves",
+    "categories": [
+      "action"
+    ],
+    "type": "game",
+    "dir": "webgl-shooter",
+    "entry": "index.html",
+    "accent": "#7bd66f",
+    "preview": "Games/webgl-shooter/preview.png",
     "heavy": false,
     "cacheBust": null
   },

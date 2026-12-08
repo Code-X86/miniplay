@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Results - 3D AIM TRAINER</title>
+    <link rel="icon" href="favicon.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="results.css">
+</head>
+<body>
+    <main class="screen">
+        <header class="readout">
+            <div class="run-id">
+                <h1 id="mode">-</h1>
+                <p class="run-meta">
+                    <span>COMPLETED</span>                </p>
+            </div>
+
+            <div class="cell best-row" id="best-row">
+                <span class="cell-label" id="best-label">BEST</span>
+                <span class="cell-value" id="best">-</span>
+            </div>
+
+            <div class="cell">
+                <span class="cell-label">ACCURACY</span>
+                <span class="cell-value" id="accuracy">0%</span>
+            </div>
+            <div class="cell cell-score">
+                <span class="cell-label">SCORE</span>
+                <span class="score-value" id="score">0</span>
+            </div>
+        </header>
+        <footer class="dock">
+            <p class="dock-label">NEXT RUN</p>
+            <button id="retry" type="button">RETRY RUN</button>
+            <button id="menu" type="button">MENU</button>
+        </footer>
+    </main>
+
+    <audio src="assets/music/Kinetic_Lock.mp3" id="bgm" loop></audio>
+    <script type="module" src="results.js"></script>
+</body>
+</html>

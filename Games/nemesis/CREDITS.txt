@@ -1,0 +1,9 @@
+Nemesis
+Author: Isaac Sukin (IceCreamYou)
+Source: https://github.com/IceCreamYou/Nemesis (downloaded 2026-12-08)
+License: GPL-3.0 (full text in LICENSE.md)
+
+Modifications for Mini Play:
+- Added the GPL v3 license text and a preview screenshot; the game files are the original source.
+
+Includes three.js (MIT) and jQuery (MIT or GPL-2.0).

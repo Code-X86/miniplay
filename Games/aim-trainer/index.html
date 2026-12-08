@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>3D AIM Trainer</title>
+    <link rel="icon" href="favicon.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="menu.css">
+</head>
+<body class="lobby">
+
+<header class="top-bar">
+    <span class="brand">3D AIM TRAINER</span>
+    <div class="top-actions">
+        <button type="button" class="btn" id="settings-btn">SETTING</button>
+        <button type="button" class="btn" id="mute-btn">SOUND</button>
+    </div>
+</header>
+
+<main class="lobby-shell">
+    <section class="modes" aria-labelledby="modes-title">
+        <div class="modes-head">
+            <h2 id="modes-title">TRAINING MODES</h2>
+        </div>
+        <div class="mode-list" role="group" aria-label="Training modes">
+            <button type="button" class="mode-row" data-mode="gridshot" aria-pressed="true">
+                <span class="mode-idx">01</span>
+                <span class="mode-main">
+                    <span class="name">GRIDSHOT</span>
+                    <span class="tag">WIDE FLICKS</span>
+                </span>
+            </button>
+            <button type="button" class="mode-row" data-mode="sixshot" aria-pressed="false">
+                <span class="mode-idx">02</span>
+                <span class="mode-main">
+                    <span class="name">SIXSHOT</span>
+                    <span class="tag">MICRO FLICKS</span>
+                </span>
+            </button>
+            <button type="button" class="mode-row" data-mode="tracking" aria-pressed="false">
+                <span class="mode-idx">03</span>
+                <span class="mode-main">
+                    <span class="name">TRACKING</span>
+                    <span class="tag">SMOOTH TRACK</span>
+                </span>
+            </button>
+            <button type="button" class="mode-row" data-mode="precision" aria-pressed="false">
+                <span class="mode-idx">04</span>
+                <span class="mode-main">
+                    <span class="name">PRECISION</span>
+                    <span class="tag">MICRO ACCURACY</span>
+                </span>
+            </button>
+            <button type="button" class="mode-row" data-mode="reactionShot" aria-pressed="false">
+                <span class="mode-idx">05</span>
+                <span class="mode-main">
+                    <span class="name">REACTION</span>
+                    <span class="tag">FAST FLICK</span>
+                </span>
+            </button>
+            <button type="button" class="mode-row" data-mode="strafe" aria-pressed="false">
+                <span class="mode-idx">06</span>
+                <span class="mode-main">
+                    <span class="name">STRAFE</span>
+                    <span class="tag">TRACK</span>
+                </span>
+            </button>
+        </div>
+        <p class="modes-note">Mouse only. Best on desktop with a high refresh display.</p>
+    </section>
+
+    <section class="preview" aria-live="polite">
+        <img id="stage-img" class="stage-img" src="assets/img/GRIDSHOT.png" alt="">
+        <div class="preview-inner" id="preview-inner">
+            <h1 id="pv-name">GRIDSHOT</h1>
+            <p id="pv-desc">3 targets on 5x3 grid. wide flicks. big targets</p>
+            <div class="stats" id="pv-stats">TARGETS: 03 / SIZE: BIG / TIME: 60s</div>
+            <button type="button" id="deploy-btn">DEPLOY</button>
+        </div>
+    </section>
+</main>
+
+<div id="settings-overlay" class="hidden">
+    <div class="settings-panel" role="dialog" aria-modal="true" aria-labelledby="settings-title">
+        <h2 id="settings-title">SETTINGS</h2>
+        <label class="field" for="sensi-range">
+            <span class="field-label">SENSITIVITY <span id="sensi-val">1.00</span></span>
+            <input type="range" id="sensi-range" min="0.05" max="2" step="0.05" value="1">
+        </label>
+        <button type="button" class="btn" id="settings-close">CLOSE [ESC]</button>
+    </div>
+</div>
+
+<audio src="assets/music/Kinetic_Lock.mp3" id="bgm" loop></audio>
+<script type="module" src="menu.js"></script>
+</body>
+</html>
