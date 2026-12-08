@@ -10,16 +10,10 @@
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="styles.css?v=202612080017">
 <script>
-  // Show the intro once per tab session, never for a deep-linked game, and not
-  // when the visitor asked for reduced motion. Runs before the first paint.
-  (function () {
-    try {
-      var seen = sessionStorage.getItem('miniplay.intro.v1');
-      var game = /(?:^|[?&])game=/.test(location.search);
-      var calm = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-      if (seen || game || calm) document.documentElement.classList.add('no-intro');
-    } catch (error) { /* private mode */ }
-  })();
+  // Skip the intro when the visitor asked for reduced motion. Runs before the first paint.
+  if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    document.documentElement.classList.add('no-intro');
+  }
 </script>
 </head>
 <body>
@@ -131,7 +125,7 @@
 
 <script src="config.js?v=202612080017"></script>
 <script src="games.js?v=202612080017"></script>
-<script src="intro.js?v=202612080017"></script>
+<script src="intro.js?v=202612080500"></script>
 <script src="app.js?v=202612080017"></script>
 <script src="background.js?v=202612080017"></script>
 </body>
