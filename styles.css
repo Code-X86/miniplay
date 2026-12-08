@@ -740,6 +740,37 @@ html.intro-lock { overflow: hidden; }
   .hero { padding-top: 42px; }
 }
 
+/* Phone library ----------------------------------------------------------- */
+
+/* Keyed on the device rather than the width, so it also holds in landscape. */
+.is-phone .wrap { padding: 0 14px; }
+.is-phone .hero,
+.is-phone .search kbd,
+.is-phone .card-detail,
+.is-phone .card-meta,
+.is-phone #newTabButton { display: none; }
+.is-phone .library { padding-top: 16px; }
+.is-phone .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.is-phone .card-body { padding: 9px 11px 11px; }
+.is-phone .card-title { font-size: 14px; }
+.is-phone .search { max-width: none; }
+.is-phone .search input { font-size: 16px; } /* smaller text makes iOS zoom the page */
+.is-phone .categories { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+.is-phone .categories .chip { flex: none; padding: 9px 14px; }
+.is-phone .tool { min-width: 44px; min-height: 44px; justify-content: center; }
+.is-phone .tool span { display: none; }
+.phone-note {
+  margin: 0 0 14px;
+  padding: 12px 14px;
+  border: 1px solid var(--line-2);
+  border-radius: 12px;
+  background: var(--panel);
+  font-size: 14px;
+}
+@media (orientation: landscape) {
+  .is-phone .grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     animation-duration: .001ms !important;

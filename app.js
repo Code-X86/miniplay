@@ -22,6 +22,25 @@
     'space-waves', 'tic-tac-toe', 'tower-defense',
   ]);
 
+  // Games that can be played by touch, by catalog id. Phones are offered only these.
+  var TOUCH_GAMES = new Set([
+    '2048', '404-rally', 'bejeweled', 'blackjack', 'boxel-rebound', 'breakout', 'chess', 'chrome-dino', 'color-recall',
+    'connect-four', 'cookie-clicker', 'counterfeit-tycoon', 'counterfeit-tycoon-2', 'doom', 'flappy-bird', 'freecell', 'go',
+    'graveyard-shift', 'grid-recall', 'hearts', 'hexgl', 'hextris', 'hole-io', 'librecorsa', 'mahjong-solitaire',
+    'mem-chimp', 'mem-numbers', 'mem-pairs', 'mem-sequence', 'mem-words', 'minesweeper', 'missile-command', 'mp3-player',
+    'nonogram', 'pacman', 'pacman-3d', 'paint', 'paper-io', 'particle-clicker', 'periodic-speller', 'plants-vs-zombies',
+    'plinko', 'poker', 'pong', 'pyramid-solitaire', 'sgt-puzzles', 'skifree', 'solitaire', 'spades', 'stolen-sword', 'sudoku',
+    'tic-tac-toe', 'tower-defense', 'typing-test', 'wordle',
+  ]);
+
+  // The class is set in the page head so the phone layout applies before first paint.
+  var phone = document.documentElement.classList.contains('is-phone');
+  var needsComputer = [];
+  if (phone) {
+    needsComputer = games.filter(function (game) { return !TOUCH_GAMES.has(game.id); });
+    games = games.filter(function (game) { return TOUCH_GAMES.has(game.id); });
+  }
+
   var grid = document.getElementById('grid');
   var count = document.getElementById('count');
   var empty = document.getElementById('empty');
@@ -243,7 +262,19 @@
     if (wanted) {
       var game = games.find(function (item) { return item.id === wanted; });
       if (game) openGame(game, false);
+      else explainBlocked(wanted);
     }
+  }
+
+  // A shared link to a desktop-only game says why it did not open.
+  function explainBlocked(id) {
+    var game = needsComputer.find(function (item) { return item.id === id; });
+    if (!game) return;
+    var note = document.createElement('p');
+    note.className = 'phone-note';
+    note.setAttribute('role', 'status');
+    note.textContent = game.title + ' needs a computer. These games work on a phone.';
+    grid.parentNode.insertBefore(note, grid);
   }
 
   function renderCategories() {
@@ -467,5 +498,6 @@
   });
 
   setTheme(initialTheme());
+  if (phone) document.getElementById('libraryTitle').textContent = 'Mobile games';
   render();
 })();

@@ -9,12 +9,23 @@
 <meta name="theme-color" content="#07090c">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <script src="tabicon.js?v=202612080800" defer></script>
-<link rel="stylesheet" href="styles.css?v=202612080600">
+<link rel="stylesheet" href="styles.css?v=202612081100">
 <script>
   // Skip the intro when the visitor asked for reduced motion. Runs before the first paint.
   if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
     document.documentElement.classList.add('no-intro');
   }
+</script>
+<script>
+  // Phones get the touch library; tablets and computers get the full one. ?phone=1 previews it.
+  (function () {
+    var coarse = window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
+    var small = Math.min(screen.width, screen.height) < 600;
+    if (/iPhone|iPod|Android.+Mobile|Windows Phone/i.test(navigator.userAgent) || (coarse && small) ||
+        /[?&]phone=1(&|$)/.test(location.search)) {
+      document.documentElement.classList.add('is-phone');
+    }
+  })();
 </script>
 </head>
 <body>
@@ -128,7 +139,7 @@
 <script src="config.js?v=202612080017"></script>
 <script src="games.js?v=202612081000"></script>
 <script src="intro.js?v=202612080500"></script>
-<script src="app.js?v=202612080600"></script>
+<script src="app.js?v=202612081100"></script>
 <script src="background.js?v=202612080017"></script>
 </body>
 </html>
