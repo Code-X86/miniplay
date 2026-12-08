@@ -735,21 +735,6 @@ window.MINIPLAY_GAMES = [
     "cacheBust": null
   },
   {
-    "id": "nova-lancer",
-    "title": "Nova Lancer",
-    "detail": "3D space rail shooter",
-    "categories": [
-      "action"
-    ],
-    "type": "game",
-    "dir": "nova-lancer",
-    "entry": "index.html",
-    "accent": "#4fc3ff",
-    "preview": "Games/nova-lancer/preview.png",
-    "heavy": false,
-    "cacheBust": null
-  },
-  {
     "id": "mem-numbers",
     "title": "Number Memory",
     "detail": "Remember a number that grows a digit each level",
