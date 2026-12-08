@@ -1,6 +1,6 @@
 'use strict';
 // ================= DEBUG OVERLAYS =================
-// A player named "debug" (Options > Player > Name) also gets /esp and /outline.
+// A player named "debug" (Options > Player > Name) also gets /esp, /outline and the toolkit in dbg_*.js.
 //   /esp mobs | items | <mob> | <block>   toggle see-through boxes     /esp off
 //   /outline chunk | biome                toggle borders               /outline off
 const DEBUG = (() => {
@@ -92,6 +92,7 @@ const DEBUG = (() => {
   function toggle(word) {
     const t = parse(word);
     if (!t) return null;
+    job = null;   // the set of wanted blocks is changing
     if (targets.has(t.label)) { drop(targets.get(t.label).lines); targets.delete(t.label); scanT = 0; return { label: t.label, on: false }; }
     t.color = PALETTE[colorNext++ % PALETTE.length];
     t.lines = makeLines(t.color);
@@ -101,36 +102,60 @@ const DEBUG = (() => {
     return { label: t.label, on: true };
   }
 
-  // find the wanted blocks in the loaded chunks around the player, nearest first
-  function scanBlocks() {
+  // Find the wanted blocks in the loaded chunks around the player. A common block turns up about a million times, so
+  // the search runs a few milliseconds per frame and holds on to only the candidates near enough to be drawn.
+  const SCAN_MS = 3;
+  let job = null;
+  const nearest = (a, b) => a[0] - b[0];
+  function trim(hit) {
+    hit.list.sort(nearest);
+    if (hit.list.length > MAX_BLOCKS) { hit.list.length = MAX_BLOCKS; hit.limit = hit.list[MAX_BLOCKS - 1][0]; }
+  }
+
+  function startScan() {
     const wanted = [...targets.values()].filter(t => t.kind === 'block');
-    if (!wanted.length) return;
-    const owner = new Map();
-    wanted.forEach((t, i) => { for (const id of t.ids) owner.set(id, i); });
-    const flag = new Uint8Array(B.length);
-    for (const id of owner.keys()) flag[id] = 1;
+    if (!wanted.length) return null;
+    const owner = new Int16Array(B.length).fill(-1);
+    wanted.forEach((t, i) => { for (const id of t.ids) owner[id] = i; });
     const px = player.pos.x, py = player.pos.y, pz = player.pos.z, pcx = Math.floor(px / CS), pcz = Math.floor(pz / CS);
-    const found = wanted.map(() => []);
-    for (let dz = -RANGE; dz <= RANGE; dz++) for (let dx = -RANGE; dx <= RANGE; dx++) {
-      const c = chunks.get(ck(pcx + dx, pcz + dz));
+    const queue = [];
+    for (let dz = -RANGE; dz <= RANGE; dz++) for (let dx = -RANGE; dx <= RANGE; dx++) queue.push([dx * dx + dz * dz, pcx + dx, pcz + dz]);
+    queue.sort(nearest);   // closest chunks first, so the cut-off distance tightens early
+    return { wanted, owner, queue, next: 0, px, py, pz, dim: currentDim, hits: wanted.map(() => ({ list: [], count: 0, limit: Infinity })) };
+  }
+
+  function stepScan() {
+    const { owner, queue, hits, px, py, pz } = job, until = performance.now() + SCAN_MS;
+    while (job.next < queue.length && performance.now() < until) {
+      const [, cx, cz] = queue[job.next++];
+      const c = chunks.get(ck(cx, cz));
       if (!c) continue;
       const d = c.d, bx = c.cx * CS, bz = c.cz * CS, end = Math.min(d.length, (c.maxY + 1) * CS * CS);
       for (let i = 0; i < end; i++) {
-        const id = d[i];
-        if (!flag[id]) continue;
+        const t = owner[d[i]];
+        if (!(t >= 0)) continue;   // not wanted, or an id with no entry in the block table
+        const hit = hits[t];
+        hit.count++;
         const x = bx + (i % CS), z = bz + (Math.floor(i / CS) % CS), y = Math.floor(i / (CS * CS));
-        found[owner.get(id)].push([(x - px) ** 2 + (y - py) ** 2 + (z - pz) ** 2, x, y, z]);
+        const far = (x - px) ** 2 + (y - py) ** 2 + (z - pz) ** 2;
+        if (far >= hit.limit) continue;
+        hit.list.push([far, x, y, z]);
+        if (hit.list.length >= MAX_BLOCKS * 2) trim(hit);
       }
     }
-    wanted.forEach((t, i) => {
-      const list = found[i];
-      t.count = list.length;
-      if (list.length > MAX_BLOCKS) { list.sort((a, b) => a[0] - b[0]); list.length = MAX_BLOCKS; }
-      const points = [], ox = Math.floor(px), oz = Math.floor(pz);
-      for (const [, x, y, z] of list) box(points, x - ox, y, z - oz, x - ox + 1, y + 1, z - oz + 1);
+    if (job.next < queue.length) return;
+    const ox = Math.floor(px), oz = Math.floor(pz);
+    job.wanted.forEach((t, i) => {
+      const hit = hits[i], points = [];
+      trim(hit);
+      for (const [, x, y, z] of hit.list) box(points, x - ox, y, z - oz, x - ox + 1, y + 1, z - oz + 1);
+      t.count = hit.count;
       t.lines.position.set(ox, 0, oz);
       setLines(t.lines, points);
     });
+    job = null;
+    scanT = 1.2;   // rest between searches is counted from the end of one, however long it took
+    readout();
   }
 
   function drawMoving() {
@@ -207,6 +232,7 @@ const DEBUG = (() => {
   function clearAll() {
     for (const t of targets.values()) drop(t.lines);
     targets.clear();
+    job = null;
     setOutline('chunk', false); setOutline('biome', false);
     hud.style.display = 'none';
   }
@@ -227,9 +253,11 @@ const DEBUG = (() => {
     if (!targets.size && !outlines.chunk && !outlines.biome) { hud.style.display = 'none'; return; }
     if (!isDebug()) { clearAll(); return; }          // renamed: the tools go away
     drawMoving();
-    scanT -= dt;
+    scanT -= dt || 0.016;   // dt is 0 while the world is frozen, but you can still move, so keep rescanning
     const key = Math.floor(player.pos.x / 8) + ',' + Math.floor(player.pos.z / 8) + ',' + currentDim;
-    if (scanT <= 0) { scanT = 1.2; scanBlocks(); readout(); }
+    if (job && job.dim !== currentDim) { job = null; scanT = 0; }
+    if (scanT <= 0 && !job) { scanT = 1.2; job = startScan(); readout(); }
+    if (job) stepScan();
     if (key !== borderKey) {
       borderKey = key;
       if (outlines.chunk) drawChunks();
@@ -242,7 +270,7 @@ const DEBUG = (() => {
     if (!isDebug()) return chat('§cUnknown command. Type /help for help.');
     if (!args.length) return chat(targets.size ? '§eESP on: §a' + [...targets.keys()].join(', ') + '  §7(/esp off clears)' : '§e/esp mobs | items | <mob> | <block>  §7(repeat to switch off)');
     const word = normal(args.join(' '));
-    if (word === 'off' || word === 'clear') { for (const t of targets.values()) drop(t.lines); targets.clear(); return chat('§7ESP cleared'); }
+    if (word === 'off' || word === 'clear') { for (const t of targets.values()) drop(t.lines); targets.clear(); job = null; readout(); return chat('§7ESP cleared'); }
     const result = toggle(word);
     if (!result) return chat('§cNo mob or block called "' + args.join(' ') + '"');
     chat(result.on ? '§aESP on: ' + result.label : '§7ESP off: ' + result.label);
@@ -262,5 +290,5 @@ const DEBUG = (() => {
   clearWorldObjects = function () { clearAll(); baseClear(); };
 
   const words = name => name === 'esp' ? ['mobs', 'items', 'off', ...Object.keys(MOBS), ...new Set(B.filter(Boolean).map(b => normal(b.n)))] : ['chunk', 'biome', 'off'];
-  return { allowed, isDebug, words, targets, outlines };
+  return { allowed, isDebug, words, targets, outlines, names: COMMAND_NAMES };
 })();

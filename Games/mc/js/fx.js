@@ -1436,7 +1436,7 @@ void main(){
       b.tSrc.value = rtAO1.texture; b.uDir.value.set(1 / rtAO1.width, 0); pass(sAOBlur, rtAO2);
       b.tSrc.value = rtAO2.texture; b.uDir.value.set(0, 1 / rtAO1.height); pass(sAOBlur, rtAO1);
     }
-    const time = (now / 1000) % 3600;
+    const time = (animNow() / 1000) % 3600;
     // screen-space reflections (half res)
     const wet = chunkShared.uWet?.value ?? 0;
     const ssrOn = (S.ssr ?? true) && !env.underwater;

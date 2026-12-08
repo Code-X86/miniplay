@@ -781,6 +781,7 @@ const skyTopC = new THREE.Color(), skyHorC = new THREE.Color(), fxEnv = { center
 const _camQ = new THREE.Vector3(), _sd = new THREE.Vector3(), _lightDir = new THREE.Vector3(), _grey = new THREE.Color(), _fogW = new THREE.Color();
 const tmpC = new THREE.Color();
 let fogLim = 0, last = performance.now(), fps = 0, fpsAcc = 0, fpsN = 0, texT = 0, cloudDrift = 0;
+let animNow = () => performance.now(), animLast = 0;   // the debug /freeze command stops this clock
 let clsIngame = false, clsDead = false;   // last body classes written by tick
 let titleNext = 0, titleLast = last, chatFadeT = 0, pauseLast = 0;   // menu/idle throttles
 const debugEl = document.getElementById('debug'), waterEl = document.getElementById('water'), lavaEl = document.getElementById('lavaov');
@@ -836,7 +837,7 @@ function tick() {
     if (!currentDim) updateWeather(dt, camera.position); else if (typeof dimWeatherOff === 'function') dimWeatherOff();   // no weather in the Nether / End
     if (typeof AMBIENT !== 'undefined') { if (!currentDim) AMBIENT.update(dt); else AMBIENT.points.visible = AMBIENT.wings.visible = false; }
     if (typeof dimTick === 'function') dimTick(dt);
-    texT += dt; if (texT > 0.15) { texT = 0; animateTextures(now / 1000); atlasTex.needsUpdate = true; }
+    texT += dt; if (texT > 0.15) { texT = 0; animateTextures(animNow() / 1000); atlasTex.needsUpdate = true; }
     if (frameN % 600 === 0) saveWorld();
   }
   if (hudDirty) renderHUD();
@@ -878,7 +879,7 @@ function tick() {
   if (WEATHER.flash > 0) { skyTopC.offsetHSL(0, 0, 0.3 * WEATHER.flash); skyHorC.offsetHSL(0, 0, 0.25 * WEATHER.flash); }
   if (DE) { skyTopC.copy(DE.skyTop); skyHorC.copy(DE.skyHor); }
   chunkShared.uDimAmb.value.copy(DE ? DE.amb : _grey.setRGB(0, 0, 0)); chunkShared.uMinLight.value = DE ? DE.minLight : 0.045;
-  skyDome.visible = !DE; if (typeof dimSkyFrame === 'function') dimSkyFrame(camera.position, now);
+  skyDome.visible = !DE; if (typeof dimSkyFrame === 'function') dimSkyFrame(camera.position, animNow());
   if ('uWet' in chunkShared) chunkShared.uWet.value = WEATHER.wet;
   if ('uPuddle' in chunkShared) chunkShared.uPuddle.value = S.puddles ? Math.min(1, (WEATHER.puddle || 0) * S.puddleAmt) : 0;
   if ('uRain' in chunkShared) chunkShared.uRain.value = WEATHER.rain;
@@ -921,11 +922,12 @@ function tick() {
     const lin = (dst, c) => dst.setRGB(Math.pow(Math.max(c.r, 0), 2.2), Math.pow(Math.max(c.g, 0), 2.2), Math.pow(Math.max(c.b, 0), 2.2));
     lin(chunkShared.uFogColorL.value, fogC); lin(chunkShared.uSkyHorL.value, skyHorC); lin(chunkShared.uSkyTopL.value, skyTopC); lin(chunkShared.uDimAmbL.value, chunkShared.uDimAmb.value);
   }
-  cloudDrift += dt * 1.5;
+  const anim = animNow();
+  cloudDrift += Math.max(0, Math.min(0.05, (anim - animLast) / 1000)) * 1.5; animLast = anim;
   clouds.visible = S.clouds;
   skyMat.uniforms.uClouds.value = S.clouds ? 1 : 0;
   skyMat.uniforms.uDrift.value = cloudDrift;
-  skyMat.uniforms.uTime.value = now / 1000;
+  skyMat.uniforms.uTime.value = anim / 1000;
   skyMat.uniforms.uAng.value = ang;
   skyMat.uniforms.uCam.value.copy(camera.position);
   SKY.sunTransmittance(sd.y, skyMat.uniforms.uSunT.value);
@@ -949,10 +951,10 @@ function tick() {
   chunkShared.uAmbCol.value.copy(skyTopC).convertSRGBToLinear().multiplyScalar(0.55 + 0.25 * sunStr).add(_grey.setRGB(0.015, 0.015, 0.03));
   if (DE) { chunkShared.uSunCol.value.setRGB(0, 0, 0); chunkShared.uAmbCol.value.copy(DE.shAmb); }
   chunkShared.uSkyTop.value.copy(skyTopC); chunkShared.uSkyHor.value.copy(skyHorC);
-  chunkShared.uTime.value = now / 1000;
+  chunkShared.uTime.value = anim / 1000;
   chunkShared.uShadowSoft.value = 100 * (S.shadowSoft ?? 1);
   chunkShared.uCaustics.value = (S.caustics ?? true) ? 1 : 0;
-  if (typeof waterSimUpdate === 'function') waterSimUpdate(now);
+  if (typeof waterSimUpdate === 'function') waterSimUpdate(anim);
   chunkShared.uWaterWave.value = S.waterWaves ?? 1; chunkShared.uFoam.value = S.waterFoam ?? 1; chunkShared.uGlow.value = S.glow ?? 1;
   if (mode === 'shaders') {
     chunkShared.uMode.value = 1; syncChunkDefines();

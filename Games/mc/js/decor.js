@@ -841,7 +841,7 @@ void main(){
 
   function ambience(dt) {
     if ((scanT -= dt) <= 0) { scanT = 0.25; scan(); }
-    const t = performance.now() / 1000; flameMat.uniforms.uTime.value = t;
+    const t = animNow() / 1000; flameMat.uniforms.uTime.value = t;
     let n = 0;
     for (const [x, y, z, id] of near) { fiPos[n * 4] = x; fiPos[n * 4 + 1] = y; fiPos[n * 4 + 2] = z; fiPos[n * 4 + 3] = id === CF ? 1 : 0; n++; }
     flameGeo.instanceCount = n; fiAttr.needsUpdate = true; flames.visible = n > 0;

@@ -976,9 +976,9 @@ function updateMobs(dt) {
   for (let i = mobs.length - 1; i >= 0; i--) {
     const m = mobs[i]; if (!m) continue;
     const def = m.def, p = m.pos;
-    const tgt = m.remote ? PL[0] : nearestPlayer(PL, p), pp = tgt.pos;
+    const tgt = m.remote ? PL[0] : (m.foe || nearestPlayer(PL, p)), pp = tgt.pos;
     const dx = pp.x - p.x, dz = pp.z - p.z, dy = pp.y - p.y, dist = Math.hypot(dx, dz, dy);
-    if (!m.remote && (dist > 100 || (dist > 40 && def.hostile && Math.random() < dt / 30))) { removeMob(m); continue; } // far away: despawn (also when their chunk is unloaded)
+    if (!m.remote && !m.keep && !m.foe && (dist > 100 || (dist > 40 && def.hostile && Math.random() < dt / 30))) { removeMob(m); continue; } // far away: despawn (also when their chunk is unloaded)
     const c = chunks.get(ck(Math.floor(p.x) >> 4, Math.floor(p.z) >> 4));
     if (!c || !c.meshed) { m.g.visible = false; if (m.blob) m.blob.visible = false; continue; }
     m.g.visible = true;
@@ -1003,14 +1003,14 @@ function updateMobs(dt) {
     if (!m.remote) {
     if (m.angry > 0) m.angry -= dt;
     let wantX = 0, wantZ = 0, speed = def.speed;
-    chase = (def.hostile || m.angry > 0) && !tgt.dead && world.mode === 'survival' && dist < 18;
+    chase = m.foe ? !tgt.dead && !tgt.follow && dist < 40 : !m.calm && (def.hostile || m.angry > 0) && !tgt.dead && world.mode === 'survival' && dist < 18;
     if (chase) {
       m.yaw = Math.atan2(dx, dz);
       if (def.ranged && dist < 7) speed = 0;
       wantX = Math.sin(m.yaw); wantZ = Math.cos(m.yaw);
       if (def.creeper && dist < 3) { speed = 0; m.fuse += dt; if (m.fuse > 1.5) { const cx = p.x, cy = p.y, cz = p.z; removeMob(m); explode(Math.floor(cx), Math.floor(cy), Math.floor(cz), 3); continue; } }
       else if (def.creeper) m.fuse = Math.max(0, m.fuse - dt);
-      if (!def.creeper && !def.ranged && dist < 1.5 && m.attackCD <= 0) { m.attackCD = 1; hurtTarget(tgt, def.dmg, p.x, p.z, def.n); m.swing = 0.4; }
+      if (!def.creeper && !def.ranged && dist < 1.5 && m.attackCD <= 0) { m.attackCD = 1; hurtTarget(tgt, def.dmg || 2, p.x, p.z, def.n); m.swing = 0.4; }
       if (def.ranged && dist < 16 && m.attackCD <= 0) { m.attackCD = 2; shootArrow(m, pp); }
     } else {
       const lured = !def.npc && !def.neutral && dist < 10 && !tgt.dead && (tgt.heldId === APPLE_ID || (BREED_IDS[m.type] && BREED_IDS[m.type].includes(tgt.heldId)));
@@ -1037,6 +1037,7 @@ function updateMobs(dt) {
         if (m.wander !== null) { m.yaw += Math.atan2(Math.sin(m.wander - m.yaw), Math.cos(m.wander - m.yaw)) * Math.min(1, dt * 4); wantX = Math.sin(m.yaw); wantZ = Math.cos(m.yaw); speed *= 0.6; }
       }
     }
+    if (typeof DBG_MOVE === 'function') [wantX, wantZ, speed] = DBG_MOVE(m, wantX, wantZ, speed, dist, dx, dz);
     // ledge / lava avoidance: look one step ahead, refuse drops > 3 and lava or fire (panicking animals still can)
     if ((wantX || wantZ) && m.onGround && !(m.panic > 0 && !def.hostile)) {
       const ax = p.x + wantX * (def.hw + 0.6), az = p.z + wantZ * (def.hw + 0.6);

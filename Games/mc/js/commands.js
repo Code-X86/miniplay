@@ -287,13 +287,14 @@
     dimension: '<overworld|nether|end>', esp: '<mobs|items|mob|block|off>', outline: '<chunk|biome|off>',
   };
   const shown = k => typeof DEBUG === 'undefined' || DEBUG.allowed(k);   // debug tools stay hidden from other names
+  const usages = () => typeof DBG === 'undefined' ? USAGE : { ...DBG.usage, ...USAGE };
   C.help = a => {
-    const names = Object.keys(COMMANDS).filter(k => k in USAGE && shown(k)).sort();
+    const all = usages(), names = Object.keys(COMMANDS).filter(k => k in all && shown(k)).sort();
     const q = (a[0] || '').toLowerCase().replace(/^\//, '');
-    if (q && !/^\d+$/.test(q)) { if (!own(q) || !shown(q)) return chat('§cUnknown command: /' + q); return chat('§e/' + q + ' ' + (USAGE[q] || '')); }
+    if (q && !/^\d+$/.test(q)) { if (!own(q) || !shown(q)) return chat('§cUnknown command: /' + q); return chat('§e/' + q + ' ' + (all[q] || '')); }
     const per = 10, pages = Math.ceil(names.length / per), pg = Math.max(1, Math.min(pages, parseInt(q) || 1));
     chat(`§e--- Commands (page ${pg}/${pages}) ---`);
-    for (const k of names.slice((pg - 1) * per, pg * per)) chat('§b/' + k + ' §7' + USAGE[k]);
+    for (const k of names.slice((pg - 1) * per, pg * per)) chat('§b/' + k + ' §7' + all[k]);
     if (pg < pages) chat('§7/help ' + (pg + 1) + ' for more · Tab completes commands');
   };
   Object.assign(COMMANDS, C);
@@ -313,7 +314,7 @@
     time: () => ['set', 'add', 'query'], weather: () => ['clear', 'rain', 'thunder', 'snow', 'cloudy'], gamemode: () => ['survival', 'creative'], gm: () => ['survival', 'creative'],
     difficulty: () => ['peaceful', 'easy', 'normal', 'hard'], gamerule: () => Object.keys(GAMERULES), fly: () => ['on', 'off'], dimension: () => ['overworld', 'nether', 'end'],
     give: () => [...B.filter(Boolean), ...Object.values(IT)].map(d => d.key), clear: () => [...B.filter(Boolean), ...Object.values(IT)].map(d => d.key),
-    setblock: null, help: () => Object.keys(USAGE).filter(shown),
+    setblock: null, help: () => Object.keys(usages()).filter(shown),
     esp: () => DEBUG.isDebug() ? DEBUG.words('esp') : [], outline: () => DEBUG.isDebug() ? DEBUG.words('outline') : [],
   };
   const ARG2 = { time: { set: ['day', 'noon', 'sunset', 'night', 'midnight', 'sunrise'] }, locate: { biome: BIOMES }, gamerule: Object.fromEntries(Object.keys(GAMERULES).map(k => [k, ['true', 'false']])) };
@@ -326,7 +327,7 @@
       const parts = v.slice(1).split(' '), last = parts[parts.length - 1].toLowerCase();
       let opts = [];
       if (parts.length === 1) opts = Object.keys(COMMANDS).filter(shown);
-      else if (parts.length === 2) { const f = ARGS[parts[0].toLowerCase()]; opts = f ? f() : []; }
+      else if (parts.length === 2) { const name = parts[0].toLowerCase(), f = ARGS[name] || (typeof DBG !== 'undefined' && shown(name) && DBG.args[name]); opts = f ? f() : []; }
       else if (parts.length === 3) { const t = ARG2[parts[0].toLowerCase()]; opts = (t && t[parts[1]]) || []; }
       const m = [...new Set(opts)].filter(o => o.toLowerCase().startsWith(last)).sort();
       if (!m.length) return;
