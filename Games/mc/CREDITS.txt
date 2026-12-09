@@ -3,4 +3,21 @@ BlockCraft
 Sound recordings: authors from the VoxeLibre and Minetest Game projects, under CC0, CC BY, CC BY-SA,
 MIT, LGPL or GPL licences as listed file by file in LICENSE-sounds.txt. The recordings are unmodified.
 
-Three.js (vendor/three.min.js): MIT licence, copyright the three.js authors.
+The WebGL2 engine in engine/ provides the part of the three.js r128 interface that the game uses. Parts of its
+maths and geometry code follow three.js, which is used under the MIT licence:
+
+Copyright (c) 2010-2021 three.js authors
+
+Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated
+documentation files (the "Software"), to deal in the Software without restriction, including without limitation
+the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and
+to permit persons to whom the Software is furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all copies or substantial portions
+of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO
+THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF
+CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
+DEALINGS IN THE SOFTWARE.

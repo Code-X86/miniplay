@@ -155,6 +155,8 @@ const UI = (() => {
   let tab = 'Graphics';
   // Graphics sections (.ssub headers) fold open/closed on click; remembered per browser
   const folded = (() => { try { return new Set(JSON.parse(localStorage.getItem('bc_folded') || '[]')); } catch (e) { return new Set(); } })();
+  // sections start open, except Advanced, which starts closed
+  const isClosed = name => name === 'Advanced' ? !folded.has('open:Advanced') : folded.has(name);
   function tabify() {
     const box = $('settingsbox'); if (!box) return;
     try { if (typeof UIX !== 'undefined') UIX.injectPresets(box); } catch (e) { console.warn(e); }
@@ -186,10 +188,10 @@ const UI = (() => {
     for (const h of box.querySelectorAll('.ssub')) {
       const name = h.textContent;
       const set = () => {
-        const c = folded.has(name); h.classList.toggle('closed', c);
+        const c = isClosed(name); h.classList.toggle('closed', c);
         for (let n = h.nextElementSibling; n && !n.classList.contains('ssub'); n = n.nextElementSibling) n.style.display = c ? 'none' : '';
       };
-      h.onclick = () => { if (folded.has(name)) folded.delete(name); else folded.add(name); try { localStorage.setItem('bc_folded', JSON.stringify([...folded])); } catch (e) {} set(); };
+      h.onclick = () => { const k = name === 'Advanced' ? 'open:Advanced' : name; if (folded.has(k)) folded.delete(k); else folded.add(k); try { localStorage.setItem('bc_folded', JSON.stringify([...folded])); } catch (e) {} set(); };
       set();
     }
     tabify._show();
@@ -477,7 +479,7 @@ const UIX = (() => {
     toast('Graphics preset: ' + name, '⚙');
   }
   function injectPresets(box) {
-    const head = [...box.children].find(e => e.classList.contains('ssub') && e.textContent === 'Presets');
+    const head = [...box.children].find(e => e.classList.contains('ssub') && e.textContent === 'Quality');
     if (!head || box.querySelector('.presets')) return;
     const r = document.createElement('div'); r.className = 'presets';
     const l = document.createElement('span'); l.textContent = 'Preset:'; r.appendChild(l);

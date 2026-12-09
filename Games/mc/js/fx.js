@@ -1068,7 +1068,7 @@ void main(){
     const sunJump = !stValid || stDir.dot(lightDir) < 1 - 2e-4;   // the sun swung noticeably (or nothing cached yet): refresh now
     const stale = !stValid || worldRev !== stRev || !stDir.equals(lightDir) || !stKeyM.equals(shadowCam.matrixWorldInverse);
     let terrain = false;
-    if (sunJump || (stale && frame - stFrame >= stag)) {
+    if (sunJump || (stale && (frame - stFrame + 100000) % 100000 >= stag)) {   // the frame counter wraps at 100000
       terrain = true; stValid = true; stFrame = frame; stRev = worldRev; stDir.copy(lightDir); stKeyM.copy(shadowCam.matrixWorldInverse);
       stCam.copy(shadowCam); stCam.updateMatrixWorld(); stCam.layers.set(1);
       if (typeof CULL !== 'undefined') CULL.use(true);

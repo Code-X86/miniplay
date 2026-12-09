@@ -866,6 +866,9 @@ function spawnMob(type, x, y, z, opts) {
   const { g, L } = def.build();
   g.traverse(o => { if (o.material) o.material = Array.isArray(o.material) ? o.material.map(cloneMat) : cloneMat(o.material); });
   scene.add(g);
+  // generous bounds for the renderer's occlusion test: a mob fully behind terrain is not drawn in the player's view
+  const reach = Math.max(def.hw * 2, 0.5) + 0.5;
+  g.occlusionBox = { x: 0, y: def.h * 0.5 + 0.2, z: 0, hx: reach, hy: def.h * 0.5 + 0.5, hz: reach };
   const m = { type, def, pos: new THREE.Vector3(x, y, z), vel: new THREE.Vector3(), yaw: Math.random() * 6.28, hp: def.hp, g, L, onGround: false, walk: 0,
     ai: 0, target: null, hurt: 0, attackCD: 0, fuse: 0, wander: null, fall: 0, inLove: 0, loveCd: 0, sheared: false, woolT: 0,
     blob: makeBlob(def.hw * 1.35 + 0.1), t: Math.random() * 10, squash: 0, headYaw: 0, headPitch: 0, graze: 0, wasWater: false };

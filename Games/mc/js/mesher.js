@@ -1297,6 +1297,7 @@ let worldRev = 0;
 const mirrorChunks = new Set();   // chunks whose mesh holds mirror faces
 function disposeMeshes(c) {
   for (const m of [c.mesh, c.wmesh]) if (m) { scene.remove(m); m.geometry.dispose(); }
+  if (c.occ) { for (const r of c.occ) if (r) renderer.release(r); c.occ = null; }
   c.mesh = c.wmesh = null; c.mirrors = null; mirrorChunks.delete(c); worldRev++;
 }
 const WARM_OF = { desert: 1, beach: 0.55, plains: 0.25, mountain: -0.2, forest: -0.05, snow: -1, ocean: 0.1, frozen_ocean: -1 };
@@ -1366,6 +1367,24 @@ function computeVis(c) {
     }
   }
 }
+// The tight box around each section's own geometry (solid and water). The renderer tests these boxes against the depth
+// buffer, so a section with blocks in front of all of it is skipped even when open air leads to it.
+function sectionBoxes(c) {
+  c.occ = new Array(NSEC);
+  for (let s = 0; s < NSEC; s++) {
+    let x0 = Infinity, y0 = Infinity, z0 = Infinity, x1 = -Infinity, y1 = -Infinity, z1 = -Infinity;
+    for (const m of [c.mesh, c.wmesh]) {
+      if (!m) continue;
+      const P = m.geometry.attributes.position.array, I = m.geometry.index.array, sec = m.userData.sec;
+      for (let k = sec[s], end = sec[s + 1]; k < end; k++) {
+        const v = I[k] * 3, x = P[v], y = P[v + 1], z = P[v + 2];
+        if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; if (z < z0) z0 = z; if (z > z1) z1 = z;
+      }
+    }
+    // the margin covers swaying plants and waves, which move vertices in the shader
+    if (x1 >= x0) c.occ[s] = renderer.region((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2, (x1 - x0) / 2 + 0.3, (y1 - y0) / 2 + 0.3, (z1 - z0) / 2 + 0.3);
+  }
+}
 // ---- chunk meshing: gather (main thread) -> meshCore (main thread, or the worker) -> finalize (main thread) ----
 function meshGather(c, lod, own) {
   const bx = c.cx * CS, bz = c.cz * CS, maxY = c.maxY;
@@ -1409,6 +1428,7 @@ function meshFinalize(c, r) {
   if (r.w) { c.wmesh = new THREE.Mesh(mbGeometry(r.w), [matWater]); c.wmesh.matrixAutoUpdate = false; c.wmesh.renderOrder = 1; c.wmesh.layers.set(2); c.wmesh.userData.sec = r.secW; scene.add(c.wmesh); }
   if (r.mirrors.length) { c.mirrors = r.mirrors; mirrorChunks.add(c); }
   computeVis(c);
+  sectionBoxes(c);
   if (typeof CULL !== 'undefined') CULL.markFresh(c);
   c.meshed = true;
 }
@@ -1592,7 +1612,8 @@ const CULL = (() => {
   const OPP = [1, 0, 3, 2, 5, 4], DX = [-1, 1, 0, 0, 0, 0], DY = [0, 0, -1, 1, 0, 0], DZ = [0, 0, 0, 0, -1, 1];
   const frustum = new THREE.Frustum(), pm = new THREE.Matrix4(), box = new THREE.Box3(), sph = new THREE.Sphere();
   let stamp = 0, lastKey = '', floodOk = false, isFull = true, have = false, lastFlood = 0;
-  let uSet = false, uRev = -1, uRd = -1, uOcc = true, uFar = false, uKey = '';
+  let uSet = false, uRev = -1, uRd = -1, uOcc = true, uFar = false, uKey = '', uSeen = -1;
+  const regions = [], shown = new Uint8Array(NSEC);   // shown: 0 culled, 1 draw, 2 behind blocks
   // Coarse camera pose: idle head-bob moves the eye by a few thousandths of a block, which cannot change which chunk
   // sections are visible (the section boxes test with a 0.6-block margin). Quantising keeps the cached visible set valid
   // while a player stands still or aims, and any real movement changes it.
@@ -1630,7 +1651,12 @@ const CULL = (() => {
     // unchanged frame (standing still, aiming, building) reuses the section spans computed last frame instead of walking
     // every loaded chunk and section again. Any mesh change bumps worldRev and recomputes.
     const occ = S.occlusionCulling ?? true, rdNow = S.rd || 6, farNow = chunkShared.uMode.value > 0.5, pk = poseKey(cam), nowMs = performance.now();
-    if (uSet && occ === uOcc && rdNow === uRd && farNow === uFar && worldRev === uRev && pk === uKey && (!occ || nowMs - lastFlood <= 250)) return;
+    // the depth test applies to this view only; shadows and mirrors always get the whole world
+    renderer.occlusionCamera = occ ? cam : null;
+    renderer.occlusionScene = scene;
+    renderer.occlusionRegions = regions;
+    const answers = renderer.occlusionStats.changes;
+    if (uSet && occ === uOcc && rdNow === uRd && farNow === uFar && worldRev === uRev && pk === uKey && answers === uSeen && (!occ || nowMs - lastFlood <= 250)) return;
     pm.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse); frustum.setFromProjectionMatrix(pm); have = true;
     const cp = cam.position;
     if (occ) {
@@ -1639,7 +1665,8 @@ const CULL = (() => {
       if (key !== lastKey || !floodOk || nowMs - lastFlood > 250) { floodOk = flood(cp); lastKey = key; lastFlood = nowMs; }
     }
     const useOcc = occ && floodOk;
-    let total = 0, drawn = 0, so = 0, sf = 0, hidden = 0, meshes = 0, wv = false;
+    let total = 0, drawn = 0, so = 0, sf = 0, sd = 0, hidden = 0, meshes = 0, wv = false;
+    regions.length = 0;
     const farOn = chunkShared.uMode.value > 0.5, cpx = cam.position.x, cpz = cam.position.z;
     for (const c of chunks.values()) {
       if (!c.mesh && !c.wmesh) continue;
@@ -1651,27 +1678,35 @@ const CULL = (() => {
         if (c.mesh.material[0] !== want) c.mesh.material[0] = want;
       }
       const seen = c.secSeen, bx = c.cx * CS, bz = c.cz * CS;
+      for (let s = 0; s < NSEC; s++) {
+        const r = c.occ && c.occ[s]; if (!r) continue;
+        total++;
+        let v = 1;
+        if (useOcc && (!seen || seen[s] !== stamp)) { v = 0; so++; }
+        else {
+          box.min.set(bx - 0.6, s * 16 - 0.6, bz - 0.6); box.max.set(bx + CS + 0.6, s * 16 + 16.6, bz + CS + 0.6);
+          if (!frustum.intersectsBox(box)) { v = 0; sf++; }
+        }
+        if (!v || !occ) renderer.reveal(r);
+        else { regions.push(r); if (r.hidden) { v = 2; sd++; } }
+        shown[s] = v;
+        if (v === 1) drawn++;
+      }
       for (let k = 0; k < 2; k++) {
         const m = k ? c.wmesh : c.mesh; if (!m) continue;
         meshes++;
         const g = m.geometry, sec = m.userData.sec, vis = g.userData.vis, pool = g.userData.pool ||= [];
-        vis.length = 0; let open = null, np = 0;
+        vis.length = 0; let open = null, np = 0, behind = false;
         for (let s = 0; s < NSEC; s++) {
           const a = sec[s], b = sec[s + 1]; if (b <= a) continue;
-          total++;
-          let v = true;
-          if (useOcc && (!seen || seen[s] !== stamp)) { v = false; so++; }
-          else {
-            box.min.set(bx - 0.6, s * 16 - 0.6, bz - 0.6); box.max.set(bx + CS + 0.6, s * 16 + 16.6, bz + CS + 0.6);
-            if (!frustum.intersectsBox(box)) { v = false; sf++; }
-          }
-          // a small hidden section right after a drawn one is cheaper to draw along than to split into another draw call
-          if (!v) { if (open && b - a < 1536) open.count += b - a; else open = null; continue; }
-          drawn++;
+          // a section behind blocks is never drawn along with its neighbours
+          if (shown[s] === 2) { behind = true; open = null; continue; }
+          // a small off-screen section right after a drawn one is cheaper to draw along than to split into another draw call
+          if (!shown[s]) { if (open && b - a < 1536) open.count += b - a; else open = null; continue; }
           if (open && open.start + open.count === a) open.count += b - a;
           else { open = pool[np] || (pool[np] = { start: 0, count: 0, materialIndex: 0 }); np++; open.start = a; open.count = b - a; vis.push(open); }
         }
-        if (vis.length > 1) {   // draw calls cost more than a few hidden triangles: one span if the hidden gaps are small
+        if (vis.length > 1 && !behind) {   // draw calls cost more than a few hidden triangles: one span if the hidden gaps are small
           let sum = 0; for (const gr of vis) sum += gr.count;
           const first = vis[0], last = vis[vis.length - 1], span = last.start + last.count - first.start;
           if (span - sum < 6000 || span < sum * 1.6) { first.count = span; vis.length = 1; }
@@ -1681,8 +1716,8 @@ const CULL = (() => {
       }
     }
     isFull = false;
-    Object.assign(RSTATS, { meshes, secTotal: total, secDrawn: drawn, secOcc: so, secFrustum: sf, hidden, waterVis: wv });
-    uRev = worldRev; uRd = rdNow; uOcc = occ; uFar = farNow; uKey = pk; uSet = true;
+    Object.assign(RSTATS, { meshes, secTotal: total, secDrawn: drawn, secOcc: so, secFrustum: sf, secBehind: sd, hidden, waterVis: wv });
+    uRev = worldRev; uRd = rdNow; uOcc = occ; uFar = farNow; uKey = pk; uSeen = answers; uSet = true;
   }
   // full = true: whole meshes (shadow map, mirrors see things the main camera can't); false: back to this frame's visible set
   function use(full) {

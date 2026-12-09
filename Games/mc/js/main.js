@@ -94,6 +94,7 @@ renderer.domElement.id = 'game';
 document.body.prepend(renderer.domElement);
 renderer.info.autoReset = false;   // per-frame totals (reset at the top of tick) for the performance overlay
 const camera = new THREE.PerspectiveCamera(S.fov, innerWidth / innerHeight, 0.05, 1000);
+renderer.occlusionCamera = camera;   // only this view skips hidden mobs; shadows and mirrors draw them all
 camera.rotation.order = 'YXZ';
 scene.fog = new THREE.Fog(0x88bbff, 50, 100);
 scene.background = new THREE.Color(0x88bbff);
@@ -378,6 +379,12 @@ function buildSettings() {
     s.value = S[key]; s.onchange = () => { S[key] = s.value; touched(key); apply && apply(); saveSettings(); };
     row(label, s); return s;
   };
+  // a whole number of any size, zero or more
+  const number = (label, key) => {
+    const i = document.createElement('input'); i.type = 'number'; i.min = 0; i.step = 1; i.value = +S[key] || 0; i.style.width = '7em';
+    i.onchange = () => { S[key] = Math.max(0, Math.floor(+i.value) || 0); i.value = S[key]; touched(key); saveSettings(); };
+    row(label, i);
+  };
   const toggle = (label, key, apply) => {
     const i = document.createElement('input'); i.type = 'checkbox'; i.checked = S[key];
     i.onchange = () => { S[key] = i.checked; touched(key); apply && apply(); saveSettings(); };
@@ -385,152 +392,155 @@ function buildSettings() {
   };
   const head = t => { const h = document.createElement('div'); h.className = 'shead'; h.textContent = t; box.appendChild(h); };   // a tab
   const sub = t => { const h = document.createElement('div'); h.className = 'ssub'; h.textContent = t; box.appendChild(h); };    // a section inside a tab
+  const group = t => { const h = document.createElement('div'); h.className = 'sgroup'; h.textContent = t; box.appendChild(h); };   // a label inside a section
   const note = t => { const n = document.createElement('div'); n.className = 'snote'; n.textContent = t; box.appendChild(n); };
   const sh = S.renderer === 'shaders';
   head('Player');
   { const i = document.createElement('input'); i.type = 'text'; i.maxLength = 16; i.value = S.name; i.onkeydown = e => e.stopPropagation(); i.onchange = () => { S.name = i.value.trim() || 'Player'; playerName = S.name; saveSettings(); if (avatar) { disposeAvatar(); buildAvatar(); } }; row('Name', i); }
 
   head('Graphics');
-  sub('Presets');
-  sqSel = select('Shader quality', 'shaderQuality', [['off', 'Off — classic fast lighting'], ['low', 'Low — shadows + bloom'], ['medium', 'Medium — + SSAO, god rays, TAA'], ['high', 'High — + reflections, GI, volumetrics (classic shader defaults)'], ['ultra', 'Ultra — 4K soft shadows, stronger glow & waves'], ['custom', 'Custom']],
+  sub('Quality');
+  sqSel = select('Shader quality', 'shaderQuality', [['off', 'Off (fast)'], ['low', 'Low'], ['medium', 'Medium'], ['high', 'High'], ['ultra', 'Ultra'], ['custom', 'Custom']],
     () => { const p = SHADER_Q[S.shaderQuality]; if (p) { Object.assign(S, p); S.shadowRes = +S.shadowRes; } S.aqBase = S.shaderQuality; S.aqSnap = null; buildSettings(); });
-  select('Renderer', 'renderer', [['raster', 'Fast (classic lighting)'], ['shaders', 'Shaders (shadows, bloom, god rays, water)']], buildSettings);
-  slider('Supersampling (render scale)', 'ssaa', 0.75, 2, 0.05, v => Math.round(v * 100) + '%', () => { try { PERF.reset(); } catch (e) {} });
-  select('Texture detail', 'texDetail', [['enhanced', 'Enhanced (relief shading)'], ['classic', 'Classic (flat)']], () => note('Texture detail applies the next time the game is loaded.'));
-
-  sub('Looks');
-  slider('FOV', 'fov', 40, 120, 1, v => v + '°', () => { camera.fov = S.fov; camera.updateProjectionMatrix(); });
-  toggle('Smooth lighting (AO)', 'ao', remeshAll);
-  toggle('View bobbing', 'bob');
-  if (sh) {
-    toggle('Bloom', 'bloom', buildSettings);
-    slider('Bloom strength', 'bloomStrength', 0, 1.5, 0.05, v => v.toFixed(2));
-    slider('Bloom threshold', 'bloomThreshold', 0.4, 2, 0.05, v => v.toFixed(2));
-    toggle('Anamorphic bloom streaks', 'anamorphic');
-    slider('Anamorphic strength', 'anamorphicStrength', 0, 1, 0.02, v => v.toFixed(2));
-    if (S.bloom) {
-      toggle('Film halation (warm glow around highlights)', 'halation');
-      if (S.halation) slider('Halation strength', 'halationStrength', 0, 1, 0.02, v => v.toFixed(2));
-      toggle('Lens dirt (smudged glass on highlights)', 'lensDirt');
-      if (S.lensDirt) slider('Lens dirt strength', 'lensDirtStrength', 0, 1.5, 0.05, v => v.toFixed(2));
-    }
-    slider('Emissive glow (torches, lava, glowstone)', 'glow', 0, 2.5, 0.05, v => v.toFixed(2));
-    toggle('God rays', 'godrays');
-    toggle('Volumetric light shafts', 'volumetric');
-    toggle('Ambient occlusion (SSAO)', 'ssao', buildSettings);
-    if (S.ssao) { slider('AO strength', 'ssaoStrength', 0, 1.5, 0.05, v => v.toFixed(2)); slider('AO radius', 'ssaoRadius', 0.3, 1.5, 0.05, v => v.toFixed(2)); }
-    toggle('Screen-space reflections', 'ssr', buildSettings);
-    if (S.ssr) slider('Reflection strength', 'ssrStrength', 0, 2, 0.05, v => v.toFixed(2));
-    toggle('Screen-space GI', 'ssgi', buildSettings);
-    if (S.ssgi) slider('GI strength', 'ssgiStrength', 0, 1.5, 0.05, v => v.toFixed(2));
-    toggle('Auto exposure', 'autoExposure');
-    slider('Exposure', 'exposure', 0.5, 3, 0.05, v => v.toFixed(2));
-    select('Tonemapper', 'tonemap', [['agx', 'AgX (natural highlights)'], ['aces', 'ACES (punchy)'], ['filmic', 'Filmic (Hable)']]);
-    select('Color grade', 'grade', [['natural', 'Natural'], ['warm', 'Warm'], ['cinematic', 'Cinematic'], ['vivid', 'Vivid'], ['cool', 'Cool'], ['faded', 'Faded film'], ['noir', 'Noir (B&W)']]);
-    slider('Saturation', 'saturation', 0, 2, 0.05, v => Math.round(v * 100) + '%');
-    slider('Contrast', 'contrast', -0.5, 0.6, 0.05, v => (v > 0 ? '+' : '') + v.toFixed(2));
-    slider('Clarity (local contrast)', 'clarity', 0, 1, 0.05, v => v.toFixed(2));
-    slider('Vignette', 'vignette', 0, 2.5, 0.05, v => v ? v.toFixed(2) : 'Off');
-    toggle('Night vision shift (Purkinje)', 'purkinje', buildSettings);
-    if (S.purkinje) slider('Night vision strength', 'purkinjeStrength', 0, 1.5, 0.05, v => v.toFixed(2));
-    toggle('Temporal anti-aliasing (TAA)', 'taa');
-    slider('TAA sharpening', 'taaSharpen', 0, 1, 0.05, v => v.toFixed(2));
-    toggle('Anti-aliasing (FXAA)', 'fxaa');
-    toggle('Film grain', 'grain');
-    toggle('Chromatic aberration', 'chromatic');
-    toggle('Depth of field', 'dof', buildSettings);
-    if (S.dof) {
-      slider('DOF strength', 'dofStrength', 0, 3, 0.05, v => v.toFixed(2));
-      select('Bokeh aperture', 'bokehShape', [['circle', 'Circle'], ['hex', 'Hexagon (cinematic)'], ['star', 'Star']]);
-      slider('Bokeh highlight boost', 'bokehBoost', 0, 3, 0.05, v => v.toFixed(2));
-      slider('Focus distance', 'dofFocus', 0, 128, 1, v => v ? v + ' blocks' : 'Auto');
-    }
-    toggle('Motion blur', 'motionBlur', buildSettings);
-    if (S.motionBlur) slider('Motion blur strength', 'motionBlurStrength', 0, 2, 0.05, v => v.toFixed(2));
-    toggle('Lens flare', 'lensFlare');
-    toggle('Sun veiling glare', 'sunGlare');
-    toggle('Rain drops on lens', 'lensDrops');
-    toggle('Damage color pulse', 'hurtPulse');
-  }
-
-  if (sh) {
-    sub('Lighting');
-    toggle('Real point lights (every glowing block lights nearby surfaces from its position)', 'pointLights');
-    toggle('Flickering fire (torches, campfires, furnaces and lava only)', 'lightFlicker');
-    toggle('Light bounce (soft indirect fill from nearby sources)', 'bounceLight');
-    slider('Cave ambient (keeps deep caves readable)', 'caveAmbient', 0, 0.4, 0.01, v => v.toFixed(2));
-    if (S.pointLights) note('The nearest 12 light-emitting blocks are shaded as true light sources; baked light still handles distance and walls.');
-  }
-
-  if (sh) {
-    sub('Shadows');
-    select('Shadow quality', 'shadowRes', [[0, 'Off'], [1024, 'Low (1024)'], [2048, 'Medium (2048)'], [4096, 'High (4096)'], [8192, 'Very high (8192)'], [16384, 'Extreme (16384)'], [32768, '32K (clamped to GPU max)']].map(([v, t]) => [String(v), t]), () => { S.shadowRes = +S.shadowRes; });
-    slider('Shadow distance', 'shadowDist', 32, 128, 8, v => v + ' blocks');
-    slider('Shadow softness', 'shadowSoft', 0.25, 2.5, 0.05, v => v.toFixed(2));
-    toggle('Cloud shadows', 'cloudShadows');
-    toggle('Contact shadows', 'contactShadows');
-  }
-
-  sub('Water & Mirrors');
-  if (sh) {
-    toggle('High-quality water — always on (refraction + planar reflections, ignores presets & auto quality)', 'waterHQ', buildSettings);
-    if (S.waterHQ) note('High-quality water overrides the shader preset and auto quality. Turn this off to use the individual options below.');
-    else {
-      toggle('Physically-based water (refraction, depth color, underwater reflections)', 'waterFancy', buildSettings);
-      if (S.waterFancy) toggle('Planar sea reflections (GPU heavy)', 'waterPlanar');
-    }
-    slider('Water waves', 'waterWaves', 0, 2.5, 0.05, v => v ? v.toFixed(2) : 'Flat');
-    slider('Shore foam', 'waterFoam', 0, 2.5, 0.05, v => v ? v.toFixed(2) : 'Off');
-    toggle('Underwater caustics', 'caustics');
-    toggle('Realistic water movement (ripples when you jump in, swim or wade)', 'waterPhysics', buildSettings);
-    if (S.waterPhysics) toggle('Simulate ripples on the GPU (falls back to CPU)', 'waterGpu');
-  }
-  toggle(sh ? 'Mirror reflections' : 'Mirror reflections (low-res)', 'mirrors', buildSettings);
-  if (S.mirrors) {
-    slider('Mirror resolution', 'mirrorRes', 0.25, 1, 0.05, v => Math.round(v * (sh ? 100 : 50)) + '%');
-    if (sh) { slider('Mirror bounces (mirrors in mirrors)', 'mirrorDepth', 1, 3, 1, v => v); slider('Mirror planes per frame', 'mirrorPlanes', 1, 4, 1, v => v); }
-  }
-
-  sub('World & Sky');
-  toggle('Fancy leaves', 'fancyLeaves', remeshAll);
-  toggle('Clouds', 'clouds');
-  toggle('Weather', 'weather');
-  toggle('Rain puddles (fill up in rain, dry slowly)', 'puddles', buildSettings);
-  if (S.puddles) slider('Puddle amount', 'puddleAmt', 0.25, 2, 0.05, v => Math.round(v * 100) + '%');
-  toggle('Ambient life & sounds', 'ambient');
-  if (sh) {
-    slider('Atmospheric haze', 'haze', 0, 1.5, 0.05, v => v.toFixed(2));
-    slider('Height fog', 'fog', 0, 1.5, 0.05, v => v.toFixed(2));
-    slider('Fog layer height', 'fogHeight', 0, 30, 1, v => v + ' blocks');
-  }
-
-  sub('Optimizations');
   slider('Render distance', 'rd', 2, 16, 1, v => v + ' chunks', buildOffsets);
-  select('Max FPS', 'maxFps', [['vsync', 'V-Sync (monitor refresh)'], ['30', '30'], ['60', '60'], ['120', '120'], ['144', '144'], ['240', '240'], ['360', '360'], ['500', '500'], ['1000', '1000'], ['unlimited', 'Unlimited (benchmark)']]);
-  toggle('Dynamic resolution (lower the 3D resolution to hold the target FPS; HUD stays sharp)', 'dynRes', () => { PERF.reset(); buildSettings(); });
+  select('Max FPS', 'maxFps', [['vsync', 'V-Sync'], ['30', '30'], ['60', '60'], ['120', '120'], ['144', '144'], ['240', '240'], ['360', '360'], ['500', '500'], ['1000', '1000'], ['unlimited', 'Unlimited']]);
+  toggle('Auto quality (adjusts the preset to hold a frame rate)', 'autoQuality', () => { AQ.toggled(); buildSettings(); });
+  if (S.autoQuality) slider('Auto quality target', 'aqTarget', 20, 144, 1, v => v + ' fps');
+  toggle('Dynamic resolution (lowers 3D resolution to hold a frame rate)', 'dynRes', () => { PERF.reset(); buildSettings(); });
   if (S.dynRes) {
     slider('Target FPS', 'dynResTarget', 20, 144, 1, v => v + ' fps', PERF.reset);
     slider('Minimum render scale', 'dynResMin', 0.5, 1, 0.05, v => Math.round(v * 100) + '%', PERF.reset);
   }
-  toggle('Auto quality (step the shader preset down / up to hold the target FPS)', 'autoQuality', () => { AQ.toggled(); buildSettings(); });
-  if (S.autoQuality) slider('Auto quality target', 'aqTarget', 20, 144, 1, v => v + ' fps');
-  toggle('Occlusion culling (skip chunks hidden behind terrain)', 'occlusionCulling');
-  toggle('Off-thread chunk meshing (Web Worker)', 'meshWorker');
-  toggle('Simplified far chunks (LOD: no plants / torches, flat lighting)', 'chunkLod', () => { remeshAll(); buildSettings(); });
-  if (S.chunkLod) slider('LOD starts at', 'lodDist', 2, 16, 1, v => v + ' chunks');
-  toggle('Greedy meshing (merge identical flat faces; fewer triangles)', 'greedyMesh', remeshAll);
-  toggle('Instanced dropped items (one draw call per item kind)', 'instItems');
+
+  sub('View');
+  slider('FOV', 'fov', 40, 120, 1, v => v + '°', () => { camera.fov = S.fov; camera.updateProjectionMatrix(); });
+  toggle('View bobbing', 'bob');
+  toggle('Smooth lighting', 'ao', remeshAll);
+  toggle('Fancy leaves', 'fancyLeaves', remeshAll);
+  select('Texture detail', 'texDetail', [['enhanced', 'Enhanced'], ['classic', 'Classic']], () => note('Texture detail applies the next time the game is loaded.'));
+
+  sub('Effects');
   if (sh) {
-    toggle('Half-rate effects (SSAO / GI / volumetrics every other frame, reprojected)', 'fxHalfRate');
-    toggle('Low-res effects (SSAO at quarter res, volumetrics at half res)', 'fxLowRes');
-    select('Staggered shadows', 'shadowStagger', [['0', 'Off (terrain shadows every frame)'], ['2', 'Terrain every 2 frames'], ['4', 'Terrain every 4 frames'], ['8', 'Terrain every 8 frames']], () => { S.shadowStagger = +S.shadowStagger; });
-    toggle('Cache shadow map (re-render only when something moves)', 'shadowCache');
-    toggle('Cache reflections when nothing changes', 'reflCache');
+    select('Shadows', 'shadowRes', [[0, 'Off'], [1024, 'Low (1024)'], [2048, 'Medium (2048)'], [4096, 'High (4096)'], [8192, 'Very high (8192)'], [16384, 'Extreme (16384)'], [32768, '32K (clamped to GPU max)']].map(([v, t]) => [String(v), t]), () => { S.shadowRes = +S.shadowRes; });
+    toggle('Bloom', 'bloom', buildSettings);
+    toggle('God rays', 'godrays');
+    toggle('Volumetric light', 'volumetric');
+    toggle('Ambient occlusion', 'ssao', buildSettings);
+    toggle('Reflections', 'ssr', buildSettings);
+    toggle('Bounced light (GI)', 'ssgi', buildSettings);
+    if (!S.waterHQ) toggle('Realistic water', 'waterFancy', buildSettings);
+    toggle('Depth of field', 'dof', buildSettings);
+    toggle('Motion blur', 'motionBlur', buildSettings);
+    toggle('Lens flare', 'lensFlare');
   }
+  toggle('Mirrors', 'mirrors', buildSettings);
+  toggle('Clouds', 'clouds');
+  toggle('Weather', 'weather');
+  toggle('Rain puddles', 'puddles', buildSettings);
+  toggle('Ambient life and sounds', 'ambient');
+  if (!sh) note('Choose a Shader quality above for shadows, bloom and water effects.');
 
   sub('Debug');
   toggle('Show FPS / debug (F3)', 'showFps');
-  toggle('Performance overlay (draw calls, culling, caches)', 'perfOverlay');
+  toggle('Performance overlay', 'perfOverlay');
+
+  // closed until the player opens it
+  sub('Advanced');
+  group('Rendering');
+  select('Renderer', 'renderer', [['raster', 'Fast (classic lighting)'], ['shaders', 'Shaders']], buildSettings);
+  slider('Supersampling (render scale)', 'ssaa', 0.75, 2, 0.05, v => Math.round(v * 100) + '%', () => { try { PERF.reset(); } catch (e) {} });
+
+  group('Performance');
+  toggle('Occlusion culling (skip what is hidden behind blocks)', 'occlusionCulling');
+  toggle('Off-thread chunk meshing', 'meshWorker');
+  toggle('Simplified far chunks', 'chunkLod', () => { remeshAll(); buildSettings(); });
+  if (S.chunkLod) slider('Simplify from', 'lodDist', 2, 16, 1, v => v + ' chunks');
+  toggle('Greedy meshing (fewer triangles)', 'greedyMesh', remeshAll);
+  toggle('Instanced dropped items', 'instItems');
+  if (sh) {
+    toggle('Half-rate effects', 'fxHalfRate');
+    toggle('Low-res effects', 'fxLowRes');
+    number('Staggered shadows: redraw terrain shadows every N frames (0 = every frame)', 'shadowStagger');
+    toggle('Cache shadow map', 'shadowCache');
+    toggle('Cache reflections', 'reflCache');
+
+    group('Lighting and shadows');
+    toggle('Light from glowing blocks', 'pointLights');
+    toggle('Flickering fire', 'lightFlicker');
+    toggle('Soft light bounce', 'bounceLight');
+    slider('Cave brightness', 'caveAmbient', 0, 0.4, 0.01, v => v.toFixed(2));
+    slider('Shadow distance', 'shadowDist', 32, 128, 8, v => v + ' blocks');
+    slider('Shadow softness', 'shadowSoft', 0.25, 2.5, 0.05, v => v.toFixed(2));
+    toggle('Cloud shadows', 'cloudShadows');
+    toggle('Contact shadows', 'contactShadows');
+    if (S.ssao) { slider('Ambient occlusion strength', 'ssaoStrength', 0, 1.5, 0.05, v => v.toFixed(2)); slider('Ambient occlusion radius', 'ssaoRadius', 0.3, 1.5, 0.05, v => v.toFixed(2)); }
+    if (S.ssr) slider('Reflection strength', 'ssrStrength', 0, 2, 0.05, v => v.toFixed(2));
+    if (S.ssgi) slider('Bounced light strength', 'ssgiStrength', 0, 1.5, 0.05, v => v.toFixed(2));
+
+    group('Glow and lens');
+    slider('Bloom strength', 'bloomStrength', 0, 1.5, 0.05, v => v.toFixed(2));
+    slider('Bloom threshold', 'bloomThreshold', 0.4, 2, 0.05, v => v.toFixed(2));
+    slider('Emissive glow', 'glow', 0, 2.5, 0.05, v => v.toFixed(2));
+    toggle('Anamorphic streaks', 'anamorphic');
+    slider('Anamorphic strength', 'anamorphicStrength', 0, 1, 0.02, v => v.toFixed(2));
+    if (S.bloom) {
+      toggle('Film halation', 'halation', buildSettings);
+      if (S.halation) slider('Halation strength', 'halationStrength', 0, 1, 0.02, v => v.toFixed(2));
+      toggle('Lens dirt', 'lensDirt', buildSettings);
+      if (S.lensDirt) slider('Lens dirt strength', 'lensDirtStrength', 0, 1.5, 0.05, v => v.toFixed(2));
+    }
+    toggle('Film grain', 'grain');
+    toggle('Chromatic aberration', 'chromatic');
+    toggle('Sun glare', 'sunGlare');
+    toggle('Rain drops on lens', 'lensDrops');
+    if (S.dof) {
+      slider('Depth of field strength', 'dofStrength', 0, 3, 0.05, v => v.toFixed(2));
+      select('Bokeh shape', 'bokehShape', [['circle', 'Circle'], ['hex', 'Hexagon'], ['star', 'Star']]);
+      slider('Bokeh highlight boost', 'bokehBoost', 0, 3, 0.05, v => v.toFixed(2));
+      slider('Focus distance', 'dofFocus', 0, 128, 1, v => v ? v + ' blocks' : 'Auto');
+    }
+    if (S.motionBlur) slider('Motion blur strength', 'motionBlurStrength', 0, 2, 0.05, v => v.toFixed(2));
+
+    group('Colour');
+    toggle('Auto exposure', 'autoExposure');
+    slider('Exposure', 'exposure', 0.5, 3, 0.05, v => v.toFixed(2));
+    select('Tonemapper', 'tonemap', [['agx', 'AgX (natural)'], ['aces', 'ACES (punchy)'], ['filmic', 'Filmic']]);
+    select('Color grade', 'grade', [['natural', 'Natural'], ['warm', 'Warm'], ['cinematic', 'Cinematic'], ['vivid', 'Vivid'], ['cool', 'Cool'], ['faded', 'Faded film'], ['noir', 'Black and white']]);
+    slider('Saturation', 'saturation', 0, 2, 0.05, v => Math.round(v * 100) + '%');
+    slider('Contrast', 'contrast', -0.5, 0.6, 0.05, v => (v > 0 ? '+' : '') + v.toFixed(2));
+    slider('Clarity', 'clarity', 0, 1, 0.05, v => v.toFixed(2));
+    slider('Vignette', 'vignette', 0, 2.5, 0.05, v => v ? v.toFixed(2) : 'Off');
+    toggle('Night vision shift', 'purkinje', buildSettings);
+    if (S.purkinje) slider('Night vision strength', 'purkinjeStrength', 0, 1.5, 0.05, v => v.toFixed(2));
+    toggle('Damage color pulse', 'hurtPulse');
+
+    group('Anti-aliasing');
+    toggle('Temporal anti-aliasing (TAA)', 'taa');
+    slider('TAA sharpening', 'taaSharpen', 0, 1, 0.05, v => v.toFixed(2));
+    toggle('FXAA', 'fxaa');
+
+    group('Water');
+    toggle('Always use high-quality water (ignores presets)', 'waterHQ', buildSettings);
+    if (!S.waterHQ && S.waterFancy) toggle('Sea reflections (GPU heavy)', 'waterPlanar');
+    slider('Water waves', 'waterWaves', 0, 2.5, 0.05, v => v ? v.toFixed(2) : 'Flat');
+    slider('Shore foam', 'waterFoam', 0, 2.5, 0.05, v => v ? v.toFixed(2) : 'Off');
+    toggle('Underwater caustics', 'caustics');
+    toggle('Water ripples when you move', 'waterPhysics', buildSettings);
+    if (S.waterPhysics) toggle('Simulate ripples on the GPU', 'waterGpu');
+  }
+  if (S.mirrors || sh) {
+    group('Mirrors and sky');
+    if (S.mirrors) {
+      slider('Mirror resolution', 'mirrorRes', 0.25, 1, 0.05, v => Math.round(v * (sh ? 100 : 50)) + '%');
+      if (sh) { slider('Mirrors in mirrors', 'mirrorDepth', 1, 3, 1, v => v); slider('Mirrors per frame', 'mirrorPlanes', 1, 4, 1, v => v); }
+    }
+    if (S.puddles) slider('Puddle amount', 'puddleAmt', 0.25, 2, 0.05, v => Math.round(v * 100) + '%');
+    if (sh) {
+      slider('Atmospheric haze', 'haze', 0, 1.5, 0.05, v => v.toFixed(2));
+      slider('Height fog', 'fog', 0, 1.5, 0.05, v => v.toFixed(2));
+      slider('Fog layer height', 'fogHeight', 0, 30, 1, v => v + ' blocks');
+    }
+  }
 
   head('Controls & Sound');
   slider('Mouse sensitivity', 'sens', 0.2, 3, 0.05, v => Math.round(v * 100) + '%');
@@ -999,7 +1009,7 @@ function perfText(mode) {
   return `${fps} fps  ${(1000 / Math.max(fps, 1)).toFixed(1)} ms  [${mode}]  render scale ${Math.round(PERF.scale * 100)}%${S.autoQuality ? '  auto quality: ' + S.shaderQuality : ''}\n` +
     `Meshing: ${S.meshWorker ? (MESHW.ok ? 'worker (' + MESHW.busy + ' in flight)' : 'main thread (worker failed)') : 'main thread'}${S.chunkLod ? '  LOD > ' + S.lodDist + ' chunks' : ''}${S.greedyMesh ? '  greedy' : ''}${S.instItems ? '  instanced items' : ''}\n` +
     `Draw calls: ${i.calls}   Triangles: ${(i.triangles / 1000).toFixed(1)}k   GPU geometries: ${renderer.info.memory.geometries}\n` +
-    `Chunk meshes: ${R.meshes} (${R.hidden} fully hidden)   Sections drawn ${R.secDrawn}/${R.secTotal}  occluded ${R.secOcc}  off-frustum ${R.secFrustum}${S.occlusionCulling ? '' : '  [occlusion off]'}\n` +
+    `Chunk meshes: ${R.meshes} (${R.hidden} fully hidden)   Sections drawn ${R.secDrawn}/${R.secTotal}  occluded ${R.secOcc}  behind blocks ${R.secBehind || 0}  off-frustum ${R.secFrustum}${S.occlusionCulling ? '' : '  [occlusion off]'}\n` +
     `Shadow map: ${R.shadow}  (rendered ${R.shadowR} / cached ${R.shadowC})\n` +
     `Mirrors: ${R.mirState}  planes ${R.mirPlanes}  views rendered ${R.mirR} / cached frames ${R.mirC}   Sea reflection: ${R.planar}\n` +
     `Mobs animated ${R.mobAnim}/${m} (off-screen skipped ${R.mobSkip})`;
