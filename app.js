@@ -17,14 +17,14 @@
 
   // Games made by MiniPlay, by catalog id.
   var MINIPLAY_MADE = new Set([
-    'blockcraft', 'breakout', 'mem-chimp', 'color-recall', 'counterfeit-tycoon', 'counterfeit-tycoon-2', 'cursed-clash',
+    'backrooms', 'blockcraft', 'breakout', 'mem-chimp', 'color-recall', 'counterfeit-tycoon', 'counterfeit-tycoon-2', 'cursed-clash',
     'grid-recall', 'mem-numbers', 'mem-pairs', 'plinko', 'pong', 'roulette-clicker', 'mem-sequence', 'shardwalk', 'snake', 'space-invaders',
     'space-waves', 'tic-tac-toe', 'tower-defense',
   ]);
 
   // Games that can be played by touch, by catalog id. Phones are offered only these.
   var TOUCH_GAMES = new Set([
-    '2048', '404-rally', 'bejeweled', 'blackjack', 'boxel-rebound', 'breakout', 'chess', 'chrome-dino', 'color-recall',
+    '2048', 'backrooms', '404-rally', 'bejeweled', 'blackjack', 'boxel-rebound', 'breakout', 'chess', 'chrome-dino', 'color-recall',
     'connect-four', 'cookie-clicker', 'counterfeit-tycoon', 'counterfeit-tycoon-2', 'doom', 'flappy-bird', 'freecell', 'go',
     'graveyard-shift', 'grid-recall', 'hearts', 'hexgl', 'hextris', 'hole-io', 'librecorsa', 'mahjong-solitaire',
     'mem-chimp', 'mem-numbers', 'mem-pairs', 'mem-sequence', 'mem-words', 'minesweeper', 'missile-command', 'mp3-player',
@@ -388,7 +388,7 @@
     frame = document.createElement('iframe');
     frame.title = game.title;
     frame.setAttribute('allowfullscreen', '');
-    frame.setAttribute('allow', 'fullscreen; autoplay; gamepad; clipboard-write');
+    frame.setAttribute('allow', 'fullscreen; autoplay; gamepad; clipboard-write; pointer-lock');
     frame.addEventListener('load', function () { stage.classList.add('is-ready'); });
     frame.src = urlFor(game);
     stage.appendChild(frame);

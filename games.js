@@ -1359,6 +1359,22 @@ window.MINIPLAY_GAMES = [
     "cacheBust": null
   },
   {
+    "id": "backrooms",
+    "title": "The Backrooms",
+    "detail": "Explore Level 0 and survive the rebar figure",
+    "categories": [
+      "action",
+      "strategy"
+    ],
+    "type": "game",
+    "dir": "backrooms",
+    "entry": "index.html",
+    "accent": "#e8d36a",
+    "preview": "Games/backrooms/preview.png",
+    "heavy": true,
+    "cacheBust": null
+  },
+  {
     "id": "tic-tac-toe",
     "title": "Tic Tac Toe",
     "detail": "Classic paper-and-pencil game",
