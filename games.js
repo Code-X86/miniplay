@@ -1372,7 +1372,7 @@ window.MINIPLAY_GAMES = [
     "accent": "#e8d36a",
     "preview": "Games/backrooms/preview.png",
     "heavy": true,
-    "cacheBust": null
+    "cacheBust": "v=202612171500"
   },
   {
     "id": "tic-tac-toe",
