@@ -95,6 +95,22 @@ window.MINIPLAY_GAMES = [
     "cacheBust": null
   },
   {
+    "id": "airframe",
+    "title": "Airframe",
+    "detail": "Interactive 3D fighter jets: inspect systems and take off",
+    "categories": [
+      "action",
+      "sandbox"
+    ],
+    "type": "game",
+    "dir": "airframe",
+    "entry": "index.html",
+    "accent": "#f45620",
+    "preview": "Games/airframe/preview.png",
+    "heavy": false,
+    "cacheBust": null
+  },
+  {
     "id": "asteroids",
     "title": "Asteroids",
     "detail": "Vector shooter classic",
