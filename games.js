@@ -108,7 +108,7 @@ window.MINIPLAY_GAMES = [
     "accent": "#f45620",
     "preview": "Games/airframe/preview.png",
     "heavy": false,
-    "cacheBust": null
+    "cacheBust": "v=202612301900"
   },
   {
     "id": "asteroids",
@@ -1388,7 +1388,7 @@ window.MINIPLAY_GAMES = [
     "accent": "#e8d36a",
     "preview": "Games/backrooms/preview.png",
     "heavy": true,
-    "cacheBust": "v=202612172600"
+    "cacheBust": "v=202612301900"
   },
   {
     "id": "tic-tac-toe",
